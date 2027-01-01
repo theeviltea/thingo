@@ -10,7 +10,7 @@ import { noQuery, Search, SEARCH_ROOM, type Query } from '@/components/Search';
 import { Count, Dock, DockText, Eyes, Icon, Lime, Pill, Round, Soft, T, Tap } from '@/components/ui';
 import { find } from '@/data/search';
 import { ownerOf, useStore } from '@/data/store';
-import { cover, faceOf, people, since, type Thing } from '@/data/things';
+import { cover, people, since, type Thing } from '@/data/things';
 import { plural, sharePerson, shareThing } from '@/lib';
 import { c, ease, font, inkOn, SLOW } from '@/theme';
 
@@ -146,7 +146,8 @@ export function Wall({ openId, from, who }: { openId?: string; from?: string; wh
   const offers = own && cur ? store.offersFor(cur.id).length : 0;
   const waiting = mine.find((t) => store.offersFor(t.id).length);
   const inbox = mine.reduce((n, t) => n + store.offersFor(t.id).length, 0);
-  const myFace = store.me.face ?? (active && cover(active));
+  const myFace = store.me.face;
+  const face = cur && ownerOf(cur).face;
 
   return (
     <View style={{ width: w, height: h, backgroundColor: c.back, overflow: 'hidden' }}>
@@ -275,7 +276,7 @@ export function Wall({ openId, from, who }: { openId?: string; from?: string; wh
           ) : (
             <Dock tone={tone}>
               <Pressable role="button" aria-label={`Профиль ${ownerOf(cur).of}`} disabled={!!who} onPress={() => router.push({ pathname: '/u/[who]', params: { who: cur.owner } })} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <OwnerFace who={cur.owner} />
+                {face && <Face shot={face} size={52} />}
                 <DockText tone={tone} title={cur.name} note={sent[cur.id] ? 'Обмен предложен' : `${ownerOf(cur).name}, ${tales(cur.stories.length)}`} />
               </Pressable>
               {sent[cur.id] ? (
@@ -292,9 +293,4 @@ export function Wall({ openId, from, who }: { openId?: string; from?: string; wh
       {view === 'trade' && cur && <Trade thing={cur} half={half} onClose={() => setView('open')} />}
     </View>
   );
-}
-
-function OwnerFace({ who }: { who: string }) {
-  const face = faceOf(who);
-  return face ? <Face shot={face} size={52} /> : null;
 }

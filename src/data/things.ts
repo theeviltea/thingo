@@ -73,17 +73,23 @@ export const cover = (t: Thing): Shot => t.stories[0].shots[0];
 export const since = (t: Thing) => t.stories[t.stories.length - 1].year;
 export const whenOf = (s: Story) => s.when ?? String(s.year);
 
-/** Имена в нужных формах: «У Тимура», «С Тимуром». */
-export type Person = { name: string; of: string; by: string; face: string; bio?: string };
-
-export const people: Record<string, Person> = {
-  danik: { name: 'Даник', of: 'Даника', by: 'Даником', face: 'apo', bio: 'Фототехника, ботинки, кожа' },
-  timur: { name: 'Тимур', of: 'Тимура', by: 'Тимуром', face: 'fracap', bio: 'Хожу пешком, поэтому ботинки' },
-  rustam: { name: 'Рустам', of: 'Рустама', by: 'Рустамом', face: 'loake', bio: 'Чиню, а не выбрасываю' },
-};
-
 /** Деталь крупно: обычный снимок, который просто закрывает кадр. */
 const close = (src: number, w: number, h: number): Shot => ({ src, w, h, bg: '#22231f' });
+
+/** Лица для аватарок. Это случайные люди из демо-набора 919, не сами герои. */
+const portrait = (src: number): Shot => close(src, 276, 276);
+
+/** `face` аватар, `fav` любимая вещь: её размытый снимок лежит под шапкой профиля. Имена в нужных формах: «У Тимура», «С Тимуром». */
+export type Person = { name: string; of: string; by: string; face?: Shot; fav?: string; bio?: string };
+
+export const people: Record<string, Person> = {
+  danik: { name: 'Даник', of: 'Даника', by: 'Даником', face: portrait(require('@/assets/people/danik.webp')), fav: 'apo', bio: 'Фототехника, ботинки, кожа' },
+  timur: { name: 'Тимур', of: 'Тимура', by: 'Тимуром', face: portrait(require('@/assets/people/timur.webp')), fav: 'fracap', bio: 'Хожу пешком, поэтому ботинки' },
+  rustam: { name: 'Рустам', of: 'Рустама', by: 'Рустамом', face: portrait(require('@/assets/people/rustam.webp')), fav: 'loake', bio: 'Чиню, а не выбрасываю' },
+};
+
+/** Как будто пришло из Telegram вместе со входом. Своё фото ставится в профиле через «Изменить». */
+export const myPortrait = portrait(require('@/assets/people/me.webp'));
 
 const m10a: Shot = {
   src: require('@/assets/things/m10a.webp'), w: 1280, h: 853, bg: '#060606', free: true,
@@ -232,9 +238,9 @@ export const catalog: Thing[] = [
 /** Кто предложит обмен в демо, когда откроешь свою вещь. */
 export const demoOffers = ['fracap', 'desert'];
 
-/** Аватар это любимая вещь человека. */
-export const faceOf = (who: string): Shot | undefined => {
-  const t = catalog.find((x) => x.id === people[who]?.face);
+/** Снимок любимой вещи человека: фон под шапкой профиля. */
+export const favOf = (who: string): Shot | undefined => {
+  const t = catalog.find((x) => x.id === people[who]?.fav);
   const s = t && cover(t);
   return s?.video ? t?.stories[0].shots[1] : s;
 };

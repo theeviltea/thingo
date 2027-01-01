@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { guessCat } from './search';
-import { catalog, cover, demoOffers, people, type Cat, type Person, type Shot, type Story, type Thing } from './things';
+import { catalog, cover, demoOffers, myPortrait, people, type Cat, type Person, type Shot, type Story, type Thing } from './things';
 
 export type Me = { name: string; bio: string; face?: Shot };
 
@@ -147,7 +147,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setSent((s) => Object.fromEntries(Object.entries(s).filter(([k, v]) => k !== thingId && v !== myId)));
         setActive(thingId);
       },
-      me,
+      me: { ...me, face: me.face ?? (telegram || mine.length ? myPortrait : undefined) },
       setMe: (next) => setMeAll((m) => ({ ...m, ...next })),
       telegram,
       login: () => setTelegram(true),
@@ -167,5 +167,5 @@ export function useStore() {
   return s;
 }
 
-export const personOf = (who: string): Person => people[who] ?? { name: 'Ты', of: 'тебя', by: 'тобой', face: '' };
+export const personOf = (who: string): Person => people[who] ?? { name: 'Ты', of: 'тебя', by: 'тобой' };
 export const ownerOf = (t: Thing) => personOf(t.owner);

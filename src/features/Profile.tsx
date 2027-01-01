@@ -10,7 +10,7 @@ import { Face, Haze, Photo } from '@/components/Photo';
 import { Eyes, Field, Icon, T, Tap } from '@/components/ui';
 import { catsIn } from '@/data/search';
 import { personOf, useStore } from '@/data/store';
-import { cover, faceOf, type Cat, type Thing } from '@/data/things';
+import { cover, favOf, type Cat, type Thing } from '@/data/things';
 import { fromGallery, plural, sharePerson } from '@/lib';
 import { c, font } from '@/theme';
 
@@ -26,7 +26,9 @@ export function ProfileHead({ who, things, cat, onCat, tab, onTab, onHeight }: P
   const person = personOf(who);
   const [edit, setEdit] = useState(false);
 
-  const face = own ? (store.me.face ?? (store.active && cover(store.active))) : faceOf(who);
+  const face = own ? store.me.face : person.face;
+  // Лицо только на аватаре, фон под шапкой остаётся за вещами.
+  const back = own ? store.active && cover(store.active) : favOf(who);
   const name = own ? store.me.name || 'Твоё имя' : person.name;
   const bio = own ? store.me.bio : person.bio;
   const tales = store.things.reduce((n, t) => n + t.stories.filter((s) => s.by === who).length, 0);
@@ -42,7 +44,7 @@ export function ProfileHead({ who, things, cat, onCat, tab, onTab, onHeight }: P
 
   return (
     <View onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height))} style={{ paddingTop: top + 64 }}>
-      {face && <Haze shot={face} />}
+      {back && <Haze shot={back} />}
       <Fade color={c.back} to="bottom" stops={[[0, 30], [1, 96]]} style={{ top: 0, bottom: 0 }} />
 
       <View style={{ paddingHorizontal: 20, gap: 14 }}>
