@@ -3,13 +3,14 @@ import { Platform, TextInput, View, type TextStyle } from 'react-native';
 
 import { useFrame } from '@/components/Frame';
 
-import { b, kinds, r } from './theme';
+import { kinds, r, usePaint } from './theme';
 import { Icon, Tap } from './ui';
 
 const bare: TextStyle = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : {};
 
 /** Поле ввода внизу экрана: растёт до четырёх строк, отправка лаймовая, когда есть что отправить. */
 export function Composer({ value, onChange, onSend, hint, left, auto }: { value: string; onChange: (v: string) => void; onSend: () => void; hint: string; left?: ReactNode; auto?: boolean }) {
+  const b = usePaint();
   const { bottom } = useFrame();
   const [h, setH] = useState(48);
   const ready = !!value.trim();

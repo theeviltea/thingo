@@ -13,7 +13,7 @@ import { has } from './data';
 import { Nav } from './Nav';
 import { Avatar } from './Pic';
 import { useB } from './state';
-import { b, face, PAD } from './theme';
+import { face, PAD, usePaint } from './theme';
 import { TradeLine } from './Trade';
 import { Badge, Btn, Empty, Eyes, Icon, SearchBox, T, Tabs, Tap } from './ui';
 
@@ -28,6 +28,7 @@ const lineOf = (m: Msg | undefined) => {
 };
 
 export function Chats() {
+  const b = usePaint();
   const { top } = useFrame();
   const store = useStore();
   const { trades, enterAs, open } = useB();

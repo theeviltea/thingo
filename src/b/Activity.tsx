@@ -12,12 +12,13 @@ import { goBack, toTab } from './go';
 import { Nav } from './Nav';
 import { Avatar, Pic } from './Pic';
 import { useB } from './state';
-import { b, PAD, r } from './theme';
+import { PAD, r, usePaint } from './theme';
 import { TradeLine } from './Trade';
 import { Bar, Btn, Empty, Ico, Row, T, Tap } from './ui';
 
 /** Активность: сначала то, что ждёт ответа, потом новое, потом остальное. От push-настроек не зависит. */
 export function Activity() {
+  const b = usePaint();
   const store = useStore();
   const { trades, enterAs } = useB();
   const { news, readNews } = store;
@@ -54,6 +55,7 @@ export function Activity() {
 
 const more = (n: News) => (n.more ? ` и ещё ${n.more} ${plural(n.more, 'человек', 'человека', 'человек')}` : '');
 function Line({ n }: { n: News }) {
+  const b = usePaint();
   const { things, follows } = useStore();
   const t = things.find((x) => x.id === n.thing);
   const p = personOf(n.by);

@@ -12,11 +12,12 @@ import { catIcon } from './data';
 import { goBack, toTab } from './go';
 import { Avatar, Pic } from './Pic';
 import { useB } from './state';
-import { b, GAP, PAD, r } from './theme';
+import { GAP, PAD, r, usePaint } from './theme';
 import { Bar, Btn, Chip, Field, Icon, Row, Strip, Switch, T, Tap } from './ui';
 
 /** Экран правки: поля и одна кнопка внизу. */
 export function Form({ title, yes, ready = true, onYes, children }: { title: string; yes: string; ready?: boolean; onYes: () => void; children: ReactNode }) {
+  const b = usePaint();
   const { bottom } = useFrame();
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: b.bg }}>
@@ -40,8 +41,9 @@ export function CatPick({ at, onPick }: { at: Cat; onPick: (c: Cat) => void }) {
 
 /** Кто видит: два понятных варианта, выбранный назван словами. */
 export function Visible({ secret, onPick, what = 'вещь', open = 'Попадёт в ленту, поиск и твой профиль' }: { secret: boolean; onPick: (v: boolean) => void; what?: string; open?: string }) {
+  const b = usePaint();
   const one = (v: boolean, icon: 'globe' | 'lock', text: string) => (
-    <Tap role="radio" aria-checked={secret === v} label={text} onPress={() => onPick(v)} style={{ flex: 1, minHeight: 48, borderRadius: r.m, borderWidth: 1.5, borderColor: secret === v ? b.lime : b.line, backgroundColor: b.up, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Icon name={icon} size={20} color={secret === v ? b.lime : b.ink} /><T kind="strong">{text}</T></Tap>
+    <Tap role="radio" aria-checked={secret === v} label={text} onPress={() => onPick(v)} style={{ flex: 1, minHeight: 48, borderRadius: r.m, borderWidth: 1.5, borderColor: secret === v ? b.hot : b.line, backgroundColor: b.up, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Icon name={icon} size={20} color={secret === v ? b.hot : b.ink} /><T kind="strong">{text}</T></Tap>
   );
   return (
     <Box><View role="radiogroup" aria-label="Кто видит" style={{ gap: 9 }}>
@@ -54,6 +56,7 @@ export function Visible({ secret, onPick, what = 'вещь', open = 'Попад�
 
 /** Сетка своих вещей, из которой выбирают. Номер показывает порядок. */
 function Choose({ list, at, onPick, order }: { list: Thing[]; at: string[]; onPick: (id: string) => void; order?: boolean }) {
+  const b = usePaint();
   const { w } = useFrame();
   const size = Math.floor((w - PAD * 2 - GAP * 2) / 3);
   return (
@@ -62,7 +65,7 @@ function Choose({ list, at, onPick, order }: { list: Thing[]; at: string[]; onPi
         const k = at.indexOf(t.id);
         return (
           <Tap key={t.id} role="checkbox" aria-checked={k >= 0} label={t.name} onPress={() => onPick(t.id)} style={{ width: size, gap: 6 }}>
-            <View style={{ borderRadius: r.m + 3, borderWidth: 2, padding: 2, borderColor: k >= 0 ? b.lime : 'transparent' }}><Pic shot={cover(t)} still style={{ height: size }} />{k >= 0 && <View style={{ position: 'absolute', right: 8, top: 8, minWidth: 26, height: 26, borderRadius: r.s, backgroundColor: b.lime, alignItems: 'center', justifyContent: 'center' }}>{order ? <T kind="strong" color={b.dark}>{k + 1}</T> : <Icon name="tick" size={18} color={b.dark} />}</View>}</View>
+            <View style={{ borderRadius: r.m + 3, borderWidth: 2, padding: 2, borderColor: k >= 0 ? b.hot : 'transparent' }}><Pic shot={cover(t)} still style={{ height: size }} />{k >= 0 && <View style={{ position: 'absolute', right: 8, top: 8, minWidth: 26, height: 26, borderRadius: r.s, backgroundColor: b.lime, alignItems: 'center', justifyContent: 'center' }}>{order ? <T kind="strong" color={b.dark}>{k + 1}</T> : <Icon name="tick" size={18} color={b.dark} />}</View>}</View>
             <T kind="small" lines={2}>{t.name}</T>
           </Tap>
         );
@@ -72,6 +75,7 @@ function Choose({ list, at, onPick, order }: { list: Thing[]; at: string[]; onPi
 }
 
 export function Pins() {
+  const b = usePaint();
   const store = useStore();
   const { pinsOf, setPins } = useB();
   const [at, setAt] = useState(() => pinsOf('me').map((t) => t.id));

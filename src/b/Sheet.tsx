@@ -7,11 +7,12 @@ import { useFrame } from '@/components/Frame';
 import { useStore } from '@/data/store';
 
 import { useB } from './state';
-import { b, r } from './theme';
+import { r, usePaint } from './theme';
 import { Btn, Ico, Icon, Row, T } from './ui';
 
 /** Лист снизу: плотный, с ясным заголовком. Один на экран. */
 export function SheetHost() {
+  const b = usePaint();
   const { sheet, close, open, cols, toggleIn, enterAs } = useB();
   if (!sheet) return null;
   if (sheet.kind === 'gate') return (
@@ -36,7 +37,7 @@ export function SheetHost() {
       <View>
         {own.map((c) => {
           const on = c.things.includes(sheet.thing);
-          return <Row key={c.id} icon="stack" title={c.name} note={c.secret ? 'Видишь только ты' : undefined} onPress={() => { toggleIn(c.id, sheet.thing); open(sheet); }} right={<View style={{ width: 28, height: 28, borderRadius: r.s, borderWidth: 1.5, borderColor: on ? b.lime : b.line, backgroundColor: on ? b.lime : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on && <Icon name="tick" size={18} color={b.dark} />}</View>} />;
+          return <Row key={c.id} icon="stack" title={c.name} note={c.secret ? 'Видишь только ты' : undefined} onPress={() => { toggleIn(c.id, sheet.thing); open(sheet); }} right={<View style={{ width: 28, height: 28, borderRadius: r.s, borderWidth: 1.5, borderColor: on ? b.hot : b.line, backgroundColor: on ? b.lime : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on && <Icon name="tick" size={18} color={b.dark} />}</View>} />;
         })}
         <Row icon="add" title="Новая коллекция" last onPress={() => { close(); router.push({ pathname: '/b/col', params: { thing: sheet.thing } }); }} />
       </View>
@@ -45,6 +46,7 @@ export function SheetHost() {
 }
 
 function Rise({ title, note, onClose, children }: { title: string; note?: string; onClose: () => void; children: ReactNode }) {
+  const b = usePaint();
   const { h, bottom } = useFrame();
   const still = useReducedMotion();
   return (
@@ -63,12 +65,13 @@ function Rise({ title, note, onClose, children }: { title: string; note?: string
 
 /** Короткое сообщение внизу. */
 export function Say() {
+  const b = usePaint();
   const { toast } = useStore();
   const { bottom } = useFrame();
   if (!toast) return null;
   return (
     <View pointerEvents="none" role="status" style={{ position: 'absolute', left: 16, right: 16, bottom: bottom + 66, alignItems: 'center', zIndex: 55 }}>
-      <Animated.View entering={FadeInDown.duration(180)} style={{ borderRadius: r.m, backgroundColor: b.ink, paddingHorizontal: 16, paddingVertical: 12 }}><T kind="strong" color={b.dark} style={{ textAlign: 'center' }}>{toast}</T></Animated.View>
+      <Animated.View entering={FadeInDown.duration(180)} style={{ borderRadius: r.m, backgroundColor: b.ink, paddingHorizontal: 16, paddingVertical: 12 }}><T kind="strong" color={b.onInk} style={{ textAlign: 'center' }}>{toast}</T></Animated.View>
     </View>
   );
 }

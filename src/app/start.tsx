@@ -54,7 +54,7 @@ export default function Start() {
       })}
       <Pressable role="button" aria-label={`Открыть: ${shown[k].name}`} onPress={() => go(shown[k].id)} style={{ position: 'absolute', left: 0, right: 0, top: 80, bottom: 244 }} />
       <Round tone={shown[k].tone === 'light' ? 'light' : 'mid'} label="THINGO"><Eyes light={shown[k].tone === 'light'} /></Round>
-      <Dock tone="mid" column>
+      <Dock column>
         <View style={{ gap: 6, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 10 }}>
           <T kind="title" head style={{ fontSize: 22, lineHeight: 27 }}>У каждой вещи есть история</T>
           <T style={{ opacity: 0.9 }}>А у хозяина можно про неё спросить</T>

@@ -8,6 +8,7 @@ import { cover as coverOf, type Shot, type Thing } from '@/data/things';
 import { useStore } from '@/data/store';
 import { place } from '@/lib';
 import { ease, SLOW } from '@/theme';
+import { useLook } from '@/theme/look';
 
 export type Mode = 'full' | 'half' | 'tile';
 
@@ -87,10 +88,11 @@ export function ThingCard({ thing, w, h, mode, glide }: { thing: Thing; w: numbe
 
 /** Размытое фото вместо пустого фона: стеклу есть что преломлять. */
 export function Haze({ shot }: { shot: Shot }) {
+  const look = useLook();
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: '#22231f' }]}>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: look.well }]}>
       {(!shot.video || !!shot.poster) && <Image source={shot.poster ?? shot.src} blurRadius={50} contentFit="cover" style={{ position: 'absolute', left: -60, right: -60, top: -60, bottom: -60 }} />}
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(16,16,14,.5)' }]} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: look.veil }]} />
     </View>
   );
 }

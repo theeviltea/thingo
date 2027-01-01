@@ -3,6 +3,7 @@ import { Platform, Pressable, Text, useWindowDimensions, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { c, font } from '@/theme';
+import { useLook } from '@/theme/look';
 
 /** Размер экрана приложения. На широком вебе это телефон 390×844 по центру. */
 type Size = { w: number; h: number; top: number; bottom: number };
@@ -11,6 +12,7 @@ export const useFrame = () => useContext(Ctx);
 
 /** `free`: экран во всё окно, без телефона. Так открывается выбор версий. */
 export function Frame({ free, title, onOut, children }: { free?: boolean; /** Какая версия открыта. */ title?: string; onOut?: () => void; children: ReactNode }) {
+  const look = useLook();
   const win = useWindowDimensions();
   const inset = useSafeAreaInsets();
   const desk = Platform.OS === 'web' && win.width > 520 && !free;
@@ -21,8 +23,8 @@ export function Frame({ free, title, onOut, children }: { free?: boolean; /** К
     [w, h, desk, inset.top, inset.bottom],
   );
   return (
-    <View style={{ flex: 1, backgroundColor: desk ? '#1c1d1a' : c.back, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: w, height: h, overflow: 'hidden', borderRadius: desk ? 44 : 0, backgroundColor: c.back, boxShadow: desk ? '0 0 0 1px #33352f' : undefined }}>
+    <View style={{ flex: 1, backgroundColor: desk ? '#1c1d1a' : look.back, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: w, height: h, overflow: 'hidden', borderRadius: desk ? 44 : 0, backgroundColor: look.back, boxShadow: desk ? '0 0 0 1px #33352f' : undefined }}>
         <Ctx.Provider value={size}>{children}</Ctx.Provider>
       </View>
       {desk && win.width > 860 && onOut && (

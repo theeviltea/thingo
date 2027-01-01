@@ -13,7 +13,7 @@ import { goBack, toTab } from './go';
 import { Nav } from './Nav';
 import { Avatar, Pic } from './Pic';
 import { useB, type Stage, type Trade } from './state';
-import { b, face, GAP, PAD, r } from './theme';
+import { face, GAP, PAD, r, usePaint } from './theme';
 import { Bar, Btn, Empty, Field, Icon, Rays, T, Tap } from './ui';
 
 /** Сколько ждём ответа на предложение. Срок проверяем, это не решение. */
@@ -46,6 +46,7 @@ const pairOf = (t: Trade, things: Thing[]) => ({ give: things.find((x) => x.id =
 
 /** Обмен строкой: что отдаёшь, что получаешь, с кем и на каком шаге. */
 export function TradeLine({ t, bare, small }: { t: Trade; /** Внутри переписки: с кем, уже понятно. */ bare?: boolean; /** В пузыре сообщения: без стрелки и длинных слов. */ small?: boolean }) {
+  const b = usePaint();
   const { things } = useStore();
   const { give, take } = pairOf(t, things);
   if (!give || !take) return null;
@@ -59,7 +60,7 @@ export function TradeLine({ t, bare, small }: { t: Trade; /** Внутри пе�
       <View style={{ flex: 1, gap: 2 }}>
         {line(done ? 'Отдал' : 'Отдаёшь', give.name)}
         {line(done ? 'Получил' : 'Получаешь', take.name)}
-        <T kind="small" color={hot(t.stage) ? b.lime : b.soft} style={{ fontFamily: face.medium }} lines={2}>{bare || t.stage === 'sent' ? text : `${p.name}. ${text}`}</T>
+        <T kind="small" color={hot(t.stage) ? b.hot : b.soft} style={{ fontFamily: face.medium }} lines={2}>{bare || t.stage === 'sent' ? text : `${p.name}. ${text}`}</T>
       </View>
       {!small && <Icon name="chevron" size={20} color={b.quiet} />}
     </Tap>
@@ -71,6 +72,7 @@ const stepOf: Record<Stage, number> = { asked: 1, sent: 1, agreed: 2, half: 2, d
 
 /** Обмен отдельной страницей. Переписка на неё ссылается, но не заменяет. */
 export function TradePage() {
+  const b = usePaint();
   const { id } = useLocalSearchParams<{ id: string }>();
   const store = useStore();
   const { trade, handOver, open } = useB();
@@ -105,11 +107,11 @@ export function TradePage() {
         <Tap label={`Профиль: ${p.name}`} onPress={toPerson(t.who)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}><Avatar who={t.who} size={44} /><View style={{ flex: 1 }}><T kind="strong" style={{ fontSize: 16 }}>{p.name}</T><T kind="small" color={b.quiet}>{t.from === 'me' ? 'Предложение от тебя' : 'Предложение тебе'}</T></View></Tap>
         <View>
           <View style={{ flexDirection: 'row', gap: GAP }}>{side(t.stage === 'done' ? 'Ты отдал' : 'Ты отдаёшь', give)}{side(t.stage === 'done' ? 'Ты получил' : 'Ты получаешь', take)}</View>
-          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 108, alignItems: 'center' }}><View style={{ width: 44, height: 44, borderRadius: r.m, backgroundColor: b.bg, borderWidth: 1, borderColor: b.line, alignItems: 'center', justifyContent: 'center' }}><Icon name={t.stage === 'done' ? 'tick' : 'swapH'} size={24} color={t.stage === 'done' ? b.lime : b.ink} /></View></View>
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 108, alignItems: 'center' }}><View style={{ width: 44, height: 44, borderRadius: r.m, backgroundColor: b.bg, borderWidth: 1, borderColor: b.line, alignItems: 'center', justifyContent: 'center' }}><Icon name={t.stage === 'done' ? 'tick' : 'swapH'} size={24} color={t.stage === 'done' ? b.hot : b.ink} /></View></View>
         </View>
         {!over(t.stage) && (
           <View style={{ flexDirection: 'row', gap: 6 }}>
-            {steps.map((s, k) => <View key={s} style={{ flex: 1, gap: 7 }}><View style={{ height: 5, borderRadius: 2, backgroundColor: k < at ? b.lime : b.line }} /><T kind="tag" color={k < at ? b.ink : b.quiet} lines={1}>{s}</T></View>)}
+            {steps.map((s, k) => <View key={s} style={{ flex: 1, gap: 7 }}><View style={{ height: 5, borderRadius: 2, backgroundColor: k < at ? b.hot : b.line }} /><T kind="tag" color={k < at ? b.ink : b.quiet} lines={1}>{s}</T></View>)}
           </View>
         )}
         <View style={{ gap: 6 }}>
@@ -130,6 +132,7 @@ export function TradePage() {
 
 /** Предложить обмен: что предлагаю, что хочу получить, пара слов. */
 export function Offer() {
+  const b = usePaint();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { w } = useFrame();
   const store = useStore();
@@ -154,7 +157,7 @@ export function Offer() {
         <View style={{ paddingHorizontal: PAD }}><T kind="title" head>Что предложишь?</T></View>
         {list.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP, paddingHorizontal: PAD }}>{list.map((x) => { const on = x.id === pick; return (
           <Tap key={x.id} role="radio" aria-checked={on} label={`Предложить: ${x.name}`} onPress={() => setPick(on ? '' : x.id)} style={{ width: size, gap: 7 }}>
-            <View style={{ borderRadius: r.m + 3, borderWidth: 2.5, borderColor: on ? b.lime : 'transparent', padding: 2 }}><Pic shot={cover(x)} still style={{ height: size * 0.9 }} /><View style={{ position: 'absolute', right: 10, top: 10, width: 28, height: 28, borderRadius: r.s, backgroundColor: on ? b.lime : b.bg, borderWidth: 1.5, borderColor: on ? b.lime : b.ink, alignItems: 'center', justifyContent: 'center' }}>{on && <Icon name="tick" size={18} color={b.dark} />}</View></View>
+            <View style={{ borderRadius: r.m + 3, borderWidth: 2.5, borderColor: on ? b.hot : 'transparent', padding: 2 }}><Pic shot={cover(x)} still style={{ height: size * 0.9 }} /><View style={{ position: 'absolute', right: 10, top: 10, width: 28, height: 28, borderRadius: r.s, backgroundColor: on ? b.lime : b.bg, borderWidth: 1.5, borderColor: on ? b.lime : b.ink, alignItems: 'center', justifyContent: 'center' }}>{on && <Icon name="tick" size={18} color={b.dark} />}</View></View>
             <T kind="strong" lines={2}>{x.name}</T>
           </Tap>); })}</View> : <Empty title="Предложить пока нечего" text="Добавь вещь, хватит снимка и названия" button="Добавить вещь" onPress={() => router.replace('/b/add')} />}
       </View>

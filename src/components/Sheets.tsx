@@ -6,6 +6,7 @@ import { ownerOf, useStore } from '@/data/store';
 import { cover, type Thing } from '@/data/things';
 import type { IconName } from '@/icons/icons';
 import { c, font } from '@/theme';
+import { useLook } from '@/theme/look';
 
 import { CommentRow } from './CommentRow';
 import { useFrame } from './Frame';
@@ -39,6 +40,7 @@ export function useSheets() {
 /** Всё, что выезжает поверх экрана. Одновременно открыто что-то одно. */
 export function Sheets({ children }: { children: ReactNode }) {
   const store = useStore();
+  const look = useLook();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const inside = store.telegram;
   const need = useCallback<Api['need']>((note, run) => (inside ? run() : setSheet({ kind: 'gate', note, run })), [inside]);
@@ -50,7 +52,7 @@ export function Sheets({ children }: { children: ReactNode }) {
       {sheet && <Shade onPress={close} />}
       {sheet?.kind === 'gate' && (
         <Rise>
-          <Dock tone="mid" column>
+          <Dock column>
             <Top title="Сначала познакомимся" note={sheet.note} onClose={close} />
             <Lime text="Войти через Telegram" icon="telegram" wide onPress={() => { store.login(); store.finishStart(); close(); sheet.run(); }} />
           </Dock>
@@ -58,7 +60,7 @@ export function Sheets({ children }: { children: ReactNode }) {
       )}
       {sheet?.kind === 'menu' && (
         <Rise>
-          <Dock tone="mid" column>
+          <Dock column>
             <Top title={sheet.title} onClose={close} />
             <View style={{ paddingHorizontal: 8, paddingBottom: 4 }}>
               {sheet.items.map((x) => (
@@ -73,7 +75,7 @@ export function Sheets({ children }: { children: ReactNode }) {
       )}
       {sheet?.kind === 'pick' && (
         <Rise>
-          <Dock tone="mid" column>
+          <Dock column>
             <Top title={sheet.title} onClose={close} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -13 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 13 }}>
               {sheet.things.map((t) => (
@@ -88,9 +90,9 @@ export function Sheets({ children }: { children: ReactNode }) {
       )}
       {sheet?.kind === 'sure' && (
         <Rise>
-          <Dock tone="mid" column>
+          <Dock column>
             <Top title={sheet.title} note={sheet.note} full onClose={close} />
-            <Tap label={sheet.yes} onPress={() => { close(); sheet.go(); }} style={{ height: 52, borderRadius: 26, backgroundColor: c.paper, alignItems: 'center', justifyContent: 'center' }}><T kind="button" color={c.ink}>{sheet.yes}</T></Tap>
+            <Tap label={sheet.yes} onPress={() => { close(); sheet.go(); }} style={{ height: 52, borderRadius: 26, backgroundColor: look.ink, alignItems: 'center', justifyContent: 'center' }}><T kind="button" color={look.onInk}>{sheet.yes}</T></Tap>
           </Dock>
         </Rise>
       )}
@@ -102,8 +104,8 @@ export function Sheets({ children }: { children: ReactNode }) {
 function Top({ title, note, full, onClose }: { title: string; note?: string; full?: boolean; onClose: () => void }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <DockText tone="mid" title={title} note={note} full={full} />
-      <Soft tone="mid" icon="close" label="Закрыть" onPress={onClose} />
+      <DockText title={title} note={note} full={full} />
+      <Soft icon="close" label="Закрыть" onPress={onClose} />
     </View>
   );
 }
@@ -111,6 +113,7 @@ function Top({ title, note, full, onClose }: { title: string; note?: string; ful
 /** Комментарии одной вещи. Отвечают здесь же, отдельной ветки у ответа нет. */
 function Talk({ id, onClose }: { id: string; onClose: () => void }) {
   const store = useStore();
+  const look = useLook();
   const { h, bottom } = useFrame();
   const [text, setText] = useState('');
   const [keys, setKeys] = useState(0);
@@ -138,13 +141,13 @@ function Talk({ id, onClose }: { id: string; onClose: () => void }) {
   return (
     <Rise>
       <View style={{ position: 'absolute', left: 12, right: 12, bottom: keys ? keys + 10 : bottom }}>
-        <Glass tone="mid" radius={39} style={{ maxHeight: tall, padding: 13, gap: 12 }}>
+        <Glass tone={look.tone} dense radius={39} style={{ maxHeight: tall, padding: 13, gap: 12 }}>
           <Top title={all.length ? `Комментарии, ${all.length}` : 'Комментарии'} note={thing.name} onClose={onClose} />
           <ScrollView ref={list} onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ minHeight: 200, gap: 20, paddingHorizontal: 8, paddingVertical: 8 }}>
             {all.map((m) => <CommentRow key={m.id} c={m} owner={thing.owner} />)}
-            {!all.length && <T color={c.quiet} style={{ textAlign: 'center', paddingTop: 40 }}>{own ? 'Здесь появятся вопросы про твою вещь' : `Спроси у ${ownerOf(thing).of} первым`}</T>}
+            {!all.length && <T color={look.quiet} style={{ textAlign: 'center', paddingTop: 40 }}>{own ? 'Здесь появятся вопросы про твою вещь' : `Спроси у ${ownerOf(thing).of} первым`}</T>}
           </ScrollView>
-          {closed && <T color={c.quiet} style={{ textAlign: 'center', paddingBottom: 12 }}>Ты закрыл комментарии в настройках</T>}
+          {closed && <T color={look.quiet} style={{ textAlign: 'center', paddingBottom: 12 }}>Ты закрыл комментарии в настройках</T>}
           {!closed && ready.length > 0 && (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -13, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 13 }}>
               {ready.map((x) => <Chip key={x.q} text={x.q} on={text === x.q} onPress={() => setText(x.q)} />)}

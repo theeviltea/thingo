@@ -4,31 +4,50 @@ import { Redirect, router } from 'expo-router';
 
 import { useStore } from '@/data/store';
 import { people } from '@/data/things';
+import { modes, useMode } from '@/theme/look';
 
 import { goBack, toTab } from './go';
 import { Nav } from './Nav';
 import { Avatar } from './Pic';
 import { useB, type Push } from './state';
-import { b, PAD, r } from './theme';
+import { PAD, r, usePaint } from './theme';
 import { Bar, Btn, Row, Switch, T, Tap } from './ui';
 
-const Group = ({ title, note, children }: { title?: string; note?: string; children: ReactNode }) => (
+const Group = ({ title, note, children }: { title?: string; note?: string; children: ReactNode }) => {
+  const b = usePaint();
+  return (
   <View style={{ paddingHorizontal: PAD, gap: 2 }}>
     {!!title && <T kind="head" head style={{ paddingBottom: 2 }}>{title}</T>}
     {children}
     {!!note && <T kind="small" color={b.quiet} style={{ paddingTop: 10 }}>{note}</T>}
   </View>
 );
-const Page = ({ title, children }: { title: string; children: ReactNode }) => (
+};
+const Page = ({ title, children }: { title: string; children: ReactNode }) => {
+  const b = usePaint();
+  return (
   <View style={{ flex: 1, backgroundColor: b.bg }}><Bar title={title} onBack={goBack('/b/me')} /><ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingVertical: 18, gap: 30 }}>{children}</ScrollView><Nav here="me" deep /></View>
 );
+};
 
-const who = [['all', 'Все'], ['follows', 'Подписки'], ['none', 'Никто']] as const;
+const who = [{ id: 'all', text: 'Все' }, { id: 'follows', text: 'Подписки' }, { id: 'none', text: 'Никто' }] as const;
+
+/** Выбор одного из трёх, сразу в строке. */
+function OneOf<K extends string>({ items, on, onPick }: { items: readonly { id: K; text: string }[]; on: K; onPick: (id: K) => void }) {
+  const b = usePaint();
+  return (
+    <View role="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>
+      {items.map((x) => <Tap key={x.id} role="radio" aria-checked={on === x.id} label={x.text} onPress={() => onPick(x.id)} style={{ flex: 1, minHeight: 46, borderRadius: r.m, borderWidth: 1.5, borderColor: on === x.id ? b.hot : b.line, backgroundColor: b.up, alignItems: 'center', justifyContent: 'center' }}><T kind="strong">{x.text}</T></Tap>)}
+    </View>
+  );
+}
 
 export function Settings() {
+  const b = usePaint();
   const store = useStore();
   const { open, enterAs } = useB();
   const { me, prefs, setPrefs } = store;
+  const { mode, setMode } = useMode();
   if (!store.telegram) return <Redirect href="/b/me" />;
   const leave = () => { toTab('/b'); enterAs('guest'); };
   const lists = [...store.blocked.map((id) => ({ id, text: people[id].name, note: 'Заблокирован', back: () => store.block(id) })), ...store.hidden.flatMap((id) => { const t = store.things.find((x) => x.id === id); return t ? [{ id, text: t.name, note: 'Скрыто из ленты', back: () => store.show(id) }] : []; })];
@@ -38,12 +57,17 @@ export function Settings() {
       <Group title="Приватность">
         <View style={{ paddingVertical: 10, gap: 10 }}>
           <T>Кто может написать первым</T>
-          <View role="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>{who.map(([id, text]) => <Tap key={id} role="radio" aria-checked={prefs.write === id} label={text} onPress={() => setPrefs({ write: id })} style={{ flex: 1, minHeight: 46, borderRadius: r.m, borderWidth: 1.5, borderColor: prefs.write === id ? b.lime : b.line, backgroundColor: b.up, alignItems: 'center', justifyContent: 'center' }}><T kind="strong">{text}</T></Tap>)}</View>
+          <OneOf items={who} on={prefs.write} onPick={(write) => setPrefs({ write })} />
           <T kind="small" color={b.quiet}>Незнакомые в любом случае сначала попадают в «Запросы»</T>
         </View>
         {lists.map((x) => <Row key={x.id} title={x.text} note={x.note} right={<Btn small kind="line" text="Вернуть" label={`Вернуть: ${x.text}`} onPress={x.back} />} />)}
       </Group>
       <Group title="Приложение">
+        <View style={{ paddingVertical: 10, gap: 10 }}>
+          <T>Тема</T>
+          <OneOf items={modes} on={mode} onPick={setMode} />
+          {mode === 'auto' && <T kind="small" color={b.quiet}>Как сейчас на телефоне</T>}
+        </View>
         <Row icon="bell" title="Push-уведомления" note="Отдельно от «Активности»" go onPress={() => router.push('/b/push')} />
         <Row icon="chat" title="Написать нам" go last onPress={() => router.push({ pathname: '/b/chat/[who]', params: { who: 'thingo' } })} />
       </Group>

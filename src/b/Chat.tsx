@@ -12,12 +12,13 @@ import { Composer } from './Composer';
 import { goBack, toTab } from './go';
 import { Avatar, Pic, tall } from './Pic';
 import { useB } from './state';
-import { b, face, PAD, r } from './theme';
+import { face, PAD, r, usePaint } from './theme';
 import { TradeLine } from './Trade';
 import { Bar, Btn, Eyes, Ico, Icon, T, Tap } from './ui';
 
 /** Переписка с человеком. Сверху вещь, о которой говорите; обмен строкой, подробности на своей странице. */
 export function Chat() {
+  const b = usePaint();
   const { who, thing, say } = useLocalSearchParams<{ who: string; thing?: string; say?: string }>();
   const { w, bottom } = useFrame();
   const store = useStore();
@@ -67,7 +68,7 @@ export function Chat() {
                   {m.shots?.map((s, n) => <Tap key={n} label="Открыть фото" onPress={() => look(m.shots!, n)}><Pic shot={s} still radius={r.l} style={{ width: Math.min(220, w * 0.6), height: tall(s, Math.min(220, w * 0.6)) }} /></Tap>)}
                   {d && d.id !== live?.id && <View style={{ width: Math.min(310, w - 64), borderRadius: r.l, backgroundColor: b.up }}><TradeLine t={d} bare small /></View>}
                   {d && d.id === live?.id && <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', borderRadius: r.l, backgroundColor: b.up, paddingHorizontal: 14, paddingVertical: 10 }}><Icon name="swapH" size={20} /><T kind="strong">{mine ? 'Ты предложил обмен' : `${p.name} предлагает обмен`}</T></View>}
-                  {!!m.text && <View style={{ maxWidth: '84%', borderRadius: r.l, backgroundColor: mine ? b.ink : b.high, paddingHorizontal: 14, paddingVertical: 10, gap: 4 }}>{re && <View style={{ borderLeftWidth: 3, borderColor: mine ? b.dark : b.lime, paddingLeft: 8 }}><T kind="small" color={mine ? b.paperQuiet : b.soft} lines={2}>{re.text}</T></View>}<T color={mine ? b.dark : b.ink}>{m.text}</T></View>}
+                  {!!m.text && <View style={{ maxWidth: '84%', borderRadius: r.l, backgroundColor: mine ? b.ink : b.high, paddingHorizontal: 14, paddingVertical: 10, gap: 4 }}>{re && <View style={{ borderLeftWidth: 3, borderColor: mine ? b.onInk : b.hot, paddingLeft: 8 }}><T kind="small" color={mine ? b.paperQuiet : b.soft} lines={2}>{re.text}</T></View>}<T color={mine ? b.onInk : b.ink}>{m.text}</T></View>}
                   {tail && <T kind="tag" color={b.quiet}>{clock(m.at)}</T>}
                 </View>
               )}

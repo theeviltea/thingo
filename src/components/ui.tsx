@@ -7,6 +7,7 @@ import { icons, type IconName } from '@/icons/icons';
 import { logos } from '@/icons/logos';
 import { buzz } from '@/lib';
 import { c, ease, font, inkOn, softOn, type Tone } from '@/theme';
+import { useLook } from '@/theme/look';
 
 import { useFrame } from './Frame';
 import { Glass } from './Glass';
@@ -19,9 +20,10 @@ const kinds = {
   button: { fontFamily: font.semi, fontSize: 16, lineHeight: 20 },
 } satisfies Record<string, TextStyle>;
 
-export function T({ kind = 'body', color = c.paper, style, lines, head, children }: { kind?: keyof typeof kinds; color?: string; style?: StyleProp<TextStyle>; lines?: number; head?: boolean; children: ReactNode }) {
+export function T({ kind = 'body', color, style, lines, head, children }: { kind?: keyof typeof kinds; color?: string; style?: StyleProp<TextStyle>; lines?: number; head?: boolean; children: ReactNode }) {
+  const look = useLook();
   return (
-    <Text numberOfLines={lines} role={head ? 'heading' : undefined} style={[kinds[kind], { color, userSelect: 'none' }, style]}>
+    <Text numberOfLines={lines} role={head ? 'heading' : undefined} style={[kinds[kind], { color: color ?? look.ink, userSelect: 'none' }, style]}>
       {children}
     </Text>
   );
@@ -36,22 +38,28 @@ function Art({ xml, width, height }: { xml: string; width: number; height: numbe
   );
 }
 
-export function Icon({ name, size = 24, color = c.paper, solid }: { name: IconName; size?: number; color?: string; /** Залить контур: лайк поставлен, сохранено. */ solid?: boolean }) {
+export function Icon({ name, size = 24, color, solid }: { name: IconName; size?: number; color?: string; /** Залить контур: лайк поставлен, сохранено. */ solid?: boolean }) {
+  const look = useLook();
+  const ink = color ?? look.ink;
   return (
     <Art
       width={size}
       height={size}
-      xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="${icons[name]}" fill="${solid ? color : 'none'}" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+      xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="${icons[name]}" fill="${solid ? ink : 'none'}" stroke="${ink}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
     />
   );
 }
 
+/** `light`: для светлого фона. Не указан, значит по теме. */
 export function Eyes({ light, wow, seek, width = 32 }: { light?: boolean; wow?: boolean; seek?: boolean; width?: number }) {
-  return <Art xml={seek ? logos.seekDark : wow ? logos.wowDark : light ? logos.eyesLight : logos.eyesDark} width={width} height={(width * 100) / 140} />;
+  const look = useLook();
+  const on = light ?? look.light;
+  return <Art xml={seek ? (on ? logos.seekLight : logos.seekDark) : wow ? (on ? logos.wowLight : logos.wowDark) : on ? logos.eyesLight : logos.eyesDark} width={width} height={(width * 100) / 140} />;
 }
 
 export function Wordmark({ light, width = 118 }: { light?: boolean; width?: number }) {
-  return <Art xml={light ? logos.wordLight : logos.wordDark} width={width} height={(width * 124) / 214} />;
+  const look = useLook();
+  return <Art xml={light ?? look.light ? logos.wordLight : logos.wordDark} width={width} height={(width * 124) / 214} />;
 }
 
 /** Любое нажатие: чуть сжимается под пальцем. */
@@ -86,7 +94,9 @@ export function Lime({ text, icon, onPress, wide }: { text?: string; icon?: Icon
   );
 }
 
-export function Soft({ tone, icon, text, label, on, pad = 16, onPress }: { tone: Tone; icon?: IconName; text?: string; label: string; /** Уже сделано: кнопка залита. */ on?: boolean; pad?: number; onPress: () => void }) {
+export function Soft({ tone: asked, icon, text, label, on, pad = 16, onPress }: { tone?: Tone; icon?: IconName; text?: string; label: string; /** Уже сделано: кнопка залита. */ on?: boolean; pad?: number; onPress: () => void }) {
+  const look = useLook();
+  const tone = asked ?? look.tone;
   const ink = inkOn(tone);
   return (
     <Tap label={label} aria-pressed={on} onPress={onPress} style={{ height: 52, minWidth: 52, paddingHorizontal: text ? pad : 0, borderRadius: 26, backgroundColor: on ? ink : softOn(tone), alignItems: 'center', justifyContent: 'center' }}>
@@ -96,20 +106,23 @@ export function Soft({ tone, icon, text, label, on, pad = 16, onPress }: { tone:
 }
 
 /** Круглая стеклянная кнопка 48 pt в верхнем углу. */
-export function Round({ tone, side = 'left', label, onPress, children }: { tone: Tone; side?: 'left' | 'right'; label: string; onPress?: () => void; children: ReactNode }) {
+export function Round({ tone, side = 'left', label, onPress, children }: { /** Не указан, значит по теме. */ tone?: Tone; side?: 'left' | 'right'; label: string; onPress?: () => void; children: ReactNode }) {
   const { top } = useFrame();
+  const look = useLook();
   return (
     <View style={{ position: 'absolute', top, [side]: 12, zIndex: 5 }}>
       <Tap label={label} onPress={onPress}>
-        <Glass tone={tone} radius={24} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>{children}</Glass>
+        <Glass tone={tone ?? look.tone} radius={24} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>{children}</Glass>
       </Tap>
     </View>
   );
 }
 
 /** Стеклянная пилюля с текстом в верхнем углу. */
-export function Pill({ text, onPress, tone = 'mid', side = 'right' }: { text: string; onPress?: () => void; tone?: Tone; side?: 'left' | 'right' }) {
+export function Pill({ text, onPress, tone: asked, side = 'right' }: { text: string; onPress?: () => void; tone?: Tone; side?: 'left' | 'right' }) {
   const { top } = useFrame();
+  const look = useLook();
+  const tone = asked ?? look.tone;
   const body = (
     <Glass tone={tone} radius={24} style={{ height: 48, paddingHorizontal: 18, justifyContent: 'center' }}>
       <T color={inkOn(tone)} style={{ fontFamily: font.medium }}>{text}</T>
@@ -131,18 +144,20 @@ function useKeyboard() {
 }
 
 /** Единственная плашка интерфейса. */
-export function Dock({ tone, children, column, low, onTall }: { tone: Tone; children: ReactNode; column?: boolean; /** Сколько места занимает, когда растёт. */ onTall?: (h: number) => void; /** Меню из одних иконок: плашка ниже. */ low?: boolean }) {
+export function Dock({ tone, children, column, low, onTall }: { tone?: Tone; children: ReactNode; column?: boolean; /** Сколько места занимает, когда растёт. */ onTall?: (h: number) => void; /** Меню из одних иконок: плашка ниже. */ low?: boolean }) {
   const { bottom } = useFrame();
+  const look = useLook();
   const keys = useKeyboard();
   return (
     <View onLayout={onTall && ((e) => onTall(Math.round(e.nativeEvent.layout.height)))} style={{ position: 'absolute', left: 12, right: 12, bottom: keys ? keys + 10 : bottom, zIndex: 4 }}>
-      <Glass tone={tone} radius={low ? 32 : 39} style={{ minHeight: low ? 64 : 78, padding: low ? 6 : 13, flexDirection: column ? 'column' : 'row', alignItems: column ? 'stretch' : 'center', gap: low ? 0 : 8 }}>{children}</Glass>
+      <Glass tone={tone ?? look.tone} dense={column} radius={low ? 32 : 39} style={{ minHeight: low ? 64 : 78, padding: low ? 6 : 13, flexDirection: column ? 'column' : 'row', alignItems: column ? 'stretch' : 'center', gap: low ? 0 : 8 }}>{children}</Glass>
     </View>
   );
 }
 
-export function DockText({ tone, title, note, full, onNote }: { tone: Tone; title: string; note?: string; /** Пояснение целиком: перед тем, что нельзя вернуть. */ full?: boolean; onNote?: () => void }) {
-  const ink = inkOn(tone);
+export function DockText({ tone, title, note, full, onNote }: { tone?: Tone; title: string; note?: string; /** Пояснение целиком: перед тем, что нельзя вернуть. */ full?: boolean; onNote?: () => void }) {
+  const look = useLook();
+  const ink = inkOn(tone ?? look.tone);
   return (
     <View style={{ flex: 1, minWidth: 0, paddingLeft: 8, gap: 3 }}>
       <T kind="title" color={ink} lines={2} head>{title}</T>
@@ -153,7 +168,9 @@ export function DockText({ tone, title, note, full, onNote }: { tone: Tone; titl
   );
 }
 
-export function Field({ label, tone = 'mid', style, ...rest }: TextInputProps & { label: string; tone?: Tone }) {
+export function Field({ label, tone: asked, style, ...rest }: TextInputProps & { label: string; tone?: Tone }) {
+  const look = useLook();
+  const tone = asked ?? look.tone;
   const [focus, setFocus] = useState(false);
   return (
     <TextInput
@@ -179,8 +196,10 @@ export function Seam({ y, size = 64, children }: { y: number; size?: number; chi
   );
 }
 
-/** Переключатель. Включён: белый, лайм оставляем главной кнопке. */
-export function Switch({ on, label, onChange, ink = c.paper }: { on: boolean; label: string; onChange: (v: boolean) => void; ink?: string }) {
+/** Переключатель. Включён: залит цветом текста, лайм оставляем главной кнопке. */
+export function Switch({ on, label, onChange, ink: asked }: { on: boolean; label: string; onChange: (v: boolean) => void; ink?: string }) {
+  const look = useLook();
+  const ink = asked ?? look.ink;
   return (
     <Pressable role="switch" aria-checked={on} aria-label={label} onPress={() => { buzz(); onChange(!on); }} hitSlop={8} style={{ width: 56, height: 34 }}>
       <Animated.View style={{ flex: 1, borderRadius: 17, borderWidth: 1.5, borderColor: ink, backgroundColor: on ? ink : 'rgba(128,128,122,.25)', transitionProperty: 'backgroundColor', transitionDuration: 200 }}>
@@ -203,12 +222,13 @@ export function Count({ n, style }: { n: number; style?: StyleProp<ViewStyle> })
 
 /** Пилюля-переключатель: категории в поиске и при добавлении вещи. */
 export function Chip({ text, on, onPress, children }: { text: string; on: boolean; onPress: () => void; children?: ReactNode }) {
+  const look = useLook();
   return (
     <Tap label={text} aria-selected={on} onPress={onPress}>
-      <Glass tone="mid" radius={22} style={{ height: 44, paddingLeft: children ? 5 : 17, paddingRight: 17, flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-        {on && <View style={[StyleSheet.absoluteFill, { borderRadius: 22, backgroundColor: c.paper }]} />}
+      <Glass tone={look.tone} flat radius={22} style={{ height: 44, paddingLeft: children ? 5 : 17, paddingRight: 17, flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+        {on && <View style={[StyleSheet.absoluteFill, { borderRadius: 22, backgroundColor: look.ink }]} />}
         {children}
-        <T color={on ? c.ink : c.paper} style={{ fontFamily: font.medium }}>{text}</T>
+        <T color={on ? look.onInk : look.ink} style={{ fontFamily: font.medium }}>{text}</T>
       </Glass>
     </Tap>
   );

@@ -10,11 +10,12 @@ import { cover } from '@/data/things';
 import { catIcon } from './data';
 import { Avatar, Pic } from './Pic';
 import { useB } from './state';
-import { b, face, GAP, PAD, r } from './theme';
+import { face, GAP, PAD, r, usePaint } from './theme';
 import { Btn, Icon, T, Tap, Wordmark } from './ui';
 
 /** Первый вход: сначала настоящие вещи и люди, потом необязательные интересы. Ни регистрации, ни первой публикации. */
 export function Start() {
+  const b = usePaint();
   const { w, h, top, bottom } = useFrame();
   const store = useStore();
   const { interests, setInterests, enterAs } = useB();
@@ -58,9 +59,9 @@ export function Start() {
           {catsIn(store.others).map((g) => {
             const on = interests.includes(g.id);
             return (
-              <Tap key={g.id} role="checkbox" aria-checked={on} label={g.name} onPress={() => setInterests(on ? interests.filter((x) => x !== g.id) : [...interests, g.id])} style={{ width: size, borderRadius: r.m, borderWidth: 2, borderColor: on ? b.lime : b.up, backgroundColor: b.up, overflow: 'hidden' }}>
+              <Tap key={g.id} role="checkbox" aria-checked={on} label={g.name} onPress={() => setInterests(on ? interests.filter((x) => x !== g.id) : [...interests, g.id])} style={{ width: size, borderRadius: r.m, borderWidth: 2, borderColor: on ? b.hot : b.up, backgroundColor: b.up, overflow: 'hidden' }}>
                 <Pic shot={g.face} still radius={0} style={{ height: 92 }} />
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12 }}><Icon name={on ? 'tick' : catIcon(g.id)} size={22} color={on ? b.lime : b.ink} /><T kind="strong" style={{ fontFamily: face.bold }}>{g.name}</T></View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12 }}><Icon name={on ? 'tick' : catIcon(g.id)} size={22} color={on ? b.hot : b.ink} /><T kind="strong" style={{ fontFamily: face.bold }}>{g.name}</T></View>
               </Tap>
             );
           })}

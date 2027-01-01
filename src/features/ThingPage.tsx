@@ -18,9 +18,13 @@ import { twinsOf } from '@/data/search';
 import { ownerOf, personOf, useStore } from '@/data/store';
 import { cover, inTheme, lead, themes, told, whenOf, type Shot, type Story, type Thing } from '@/data/things';
 import { bids, clamp } from '@/lib';
-import { c, font, inkOn, skinOf, type Skin } from '@/theme';
+import { c, font, inkOn, lookSkin, photoSkin, skinOf, type Look, type Skin } from '@/theme';
+import { useLook } from '@/theme/look';
 
 import { Next } from './Around';
+
+/** Светлая вещь живёт на своём цвете, остальные на цвете темы. */
+const pageSkin = (look: Look, thing: Thing, bg: string): Skin => (thing.tone === 'light' ? skinOf('light', bg) : lookSkin(look));
 
 type Props = {
   thing: Thing;
@@ -49,6 +53,7 @@ type Props = {
  */
 export function ThingPage({ thing, w, h, mode, live, at, onAt, scroller, from, rest, onSwap, foot }: Props) {
   const { bottom, top, h: screen } = useFrame();
+  const look = useLook();
   const still = useReducedMotion();
   const store = useStore();
   const first = lead(thing);
@@ -61,7 +66,10 @@ export function ThingPage({ thing, w, h, mode, live, at, onAt, scroller, from, r
   // Рассказ с самого начала: хранится от свежих, читается от первой.
   const line = [...thing.stories].reverse().filter((s) => s.title || s.swap);
   const shown = clamp(at, 0, first.shots.length - 1);
-  const skin = skinOf(thing.tone, first.shots[0].bg);
+  const skin = pageSkin(look, thing, first.shots[0].bg);
+  // Тёмный снимок в светлой теме не растворяем в странице: он остаётся карточкой, слова на нём белые.
+  const card = look.light && thing.tone !== 'light';
+  const head = card ? photoSkin : skin;
   const ink = inkOn(first.shots[shown].tone ?? thing.tone);
   const turn = (d: number) => onAt(clamp(shown + d, 0, first.shots.length - 1));
   // Куда дальше: такая же у других, вещи с похожей судьбой, остальное у хозяина. Без повторов.
@@ -81,6 +89,7 @@ export function ThingPage({ thing, w, h, mode, live, at, onAt, scroller, from, r
   // Имя, хозяин и реакции целиком на первом экране, под ними видно, что начинаются истории.
   const [headH, setHeadH] = useState(160);
   const peek = screen < 720 ? 24 : 92;
+  const cut = card && live ? bottom + NAV + peek - 20 : 0;
   const lift = bottom + NAV + headH + peek;
   // Ушли вглубь: под кругами темнеет, чтобы слова не спорили с кнопками.
   const [deep, setDeep] = useState(false);
@@ -97,16 +106,16 @@ export function ThingPage({ thing, w, h, mode, live, at, onAt, scroller, from, r
     <>
     <ScrollView ref={scroller} scrollEnabled={live} scrollEventThrottle={32} onScroll={(e) => setDeep(e.nativeEvent.contentOffset.y > h - lift - top - 60)} showsVerticalScrollIndicator={false} style={{ flex: 1, backgroundColor: live ? skin.bg : undefined }} contentContainerStyle={{ paddingBottom: live ? bottom + 130 : 0 }}>
       <GestureDetector gesture={side} touchAction="pan-y">
-        <View style={{ width: w, height: h, overflow: 'hidden', backgroundColor: first.shots[shown].bg }}>
+        <View style={{ width: w, height: h - cut, borderBottomLeftRadius: cut ? 30 : 0, borderBottomRightRadius: cut ? 30 : 0, overflow: 'hidden', backgroundColor: first.shots[shown].bg }}>
           {first.shots.map((s, k) => (
             <Photo key={k} shot={s} w={w} h={h} mode={mode} glide mid={mode === 'full' ? (rest !== undefined && h < screen ? rest : screen * 0.42) : undefined} hidden={k !== shown} watch={live} alt={k === shown ? thing.name : undefined} />
           ))}
           {live && (
             <>
-              <Animated.View entering={FadeIn.duration(still ? 0 : 320)} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: h * 0.58 }}><Fade color={skin.bg} stops={[[1, 0], [0.84, 26], [0.5, 56], [0, 100]]} style={{ top: 0, bottom: 0 }} /></Animated.View>
+              <Animated.View entering={FadeIn.duration(still ? 0 : 320)} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: h * 0.58 }}><Fade color={head.bg} stops={card ? [[0.9, 0], [0.74, 30], [0.4, 62], [0, 100]] : [[1, 0], [0.84, 26], [0.5, 56], [0, 100]]} style={{ top: 0, bottom: 0 }} /></Animated.View>
               {first.shots.length > 1 && (
                 <>
-                  <View style={{ position: 'absolute', left: 0, right: 0, top: top + 60, bottom: lift, flexDirection: 'row' }}>
+                  <View style={{ position: 'absolute', left: 0, right: 0, top: top + 60, bottom: lift - cut, flexDirection: 'row' }}>
                     <Pressable aria-label="Предыдущее фото" style={{ flex: 2 }} onPress={() => turn(-1)} />
                     <Pressable aria-label="Следующее фото" style={{ flex: 3 }} onPress={() => turn(1)} />
                   </View>
@@ -121,25 +130,25 @@ export function ThingPage({ thing, w, h, mode, live, at, onAt, scroller, from, r
       </GestureDetector>
 
       {live && (
-        <Animated.View entering={FadeIn.duration(still ? 0 : 320)} pointerEvents="box-none" style={{ marginTop: -lift, gap: 48 }}>
+        <Animated.View entering={FadeIn.duration(still ? 0 : 320)} pointerEvents="box-none" style={{ marginTop: cut - lift, gap: 48 }}>
           <View pointerEvents="box-none" onLayout={(e) => setHeadH(Math.round(e.nativeEvent.layout.height))} style={{ paddingHorizontal: 20, gap: 14 }}>
-            <View pointerEvents="none"><T kind="hero" head color={skin.ink} style={{ fontSize: 34, lineHeight: 38, letterSpacing: -1 }}>{thing.name}</T></View>
+            <View pointerEvents="none"><T kind="hero" head color={head.ink} style={{ fontSize: 34, lineHeight: 38, letterSpacing: -1 }}>{thing.name}</T></View>
             <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View pointerEvents="box-none" style={{ flex: 1, alignItems: 'flex-start' }}>
                 <Tap label={own ? 'Мой профиль' : `Профиль ${who.of}`} onPress={() => (own ? router.navigate('/me') : router.push({ pathname: '/u/[who]', params: { who: thing.owner } }))} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 44 }}>
                   {face && <Face shot={face} size={44} />}
                   <View>
-                    <T color={skin.ink} style={{ fontFamily: font.medium, fontSize: 16, lineHeight: 20 }}>{own ? store.me.name || 'Ты' : who.name}</T>
-                    <T kind="note" color={skin.soft}>{thing.secret ? 'Видишь только ты' : thing.ago && w >= 380 ? `Хозяин вещи, ${thing.ago}` : 'Хозяин вещи'}</T>
+                    <T color={head.ink} style={{ fontFamily: font.medium, fontSize: 16, lineHeight: 20 }}>{own ? store.me.name || 'Ты' : who.name}</T>
+                    <T kind="note" color={head.soft}>{thing.secret ? 'Видишь только ты' : thing.ago && w >= 380 ? `Хозяин вещи, ${thing.ago}` : 'Хозяин вещи'}</T>
                   </View>
                 </Tap>
               </View>
               {own ? (
-                <Tap label="Дописать историю" onPress={() => router.push({ pathname: '/add', params: { thing: thing.id } })} style={{ height: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center', backgroundColor: skin.ink }}>
-                  <T lines={1} color={skin.ink === c.ink ? c.paper : c.ink} style={{ fontFamily: font.medium }}>{told(thing) ? 'Дописать' : 'Рассказать'}</T>
+                <Tap label="Дописать историю" onPress={() => router.push({ pathname: '/add', params: { thing: thing.id } })} style={{ height: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center', backgroundColor: head.ink }}>
+                  <T lines={1} color={head.ink === c.ink ? c.paper : c.ink} style={{ fontFamily: font.medium }}>{told(thing) ? 'Дописать' : 'Рассказать'}</T>
                 </Tap>
               ) : (
-                <Follow who={thing.owner} skin={skin} />
+                <Follow who={thing.owner} skin={head} />
               )}
             </View>
             <Reactions thing={thing} tone={thing.tone === 'light' ? 'light' : 'mid'} />
@@ -253,7 +262,7 @@ function Pair({ story, thing, w }: { story: Story; thing: Thing; w: number }) {
         </View>
       ))}
       <View pointerEvents="none" style={{ position: 'absolute', left: RAIL + side - 24, top: tall / 2 - 26 }}>
-        <Glass tone="mid" radius={26} style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}><Icon name="swapH" /></Glass>
+        <Glass tone="mid" radius={26} style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}><Icon name="swapH" color={c.paper} /></Glass>
       </View>
     </View>
   );
@@ -262,7 +271,7 @@ function Pair({ story, thing, w }: { story: Story; thing: Thing; w: number }) {
 /** Низ своей вещи: предложения, обмен, правка. */
 export function OwnerFoot({ thing }: { thing: Thing }) {
   const store = useStore();
-  const skin = skinOf(thing.tone, cover(thing).bg);
+  const skin = pageSkin(useLook(), thing, cover(thing).bg);
   const offers = store.offersFor(thing.id).length;
   const row = { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 72, borderBottomWidth: 1, borderColor: skin.line } as const;
   const words = (title: string, note: string) => (

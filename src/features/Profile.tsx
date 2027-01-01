@@ -15,6 +15,7 @@ import { cover, type Thing } from '@/data/things';
 import type { IconName } from '@/icons/icons';
 import { plural } from '@/lib';
 import { c, font } from '@/theme';
+import { useLook } from '@/theme/look';
 
 export type Tab = 'things' | 'stories' | 'saved';
 
@@ -22,6 +23,7 @@ type Props = { who: string; things: Thing[]; tab: Tab; onTab: (t: Tab) => void; 
 
 /** Шапка профиля: лицо, подписчики, подписаться или написать, вещи и истории. */
 export function ProfileHead({ who, things, tab, onTab, onHeight, onShare }: Props) {
+  const look = useLook();
   const { top, w } = useFrame();
   const store = useStore();
   const { need } = useSheets();
@@ -44,16 +46,16 @@ export function ProfileHead({ who, things, tab, onTab, onHeight, onShare }: Prop
   return (
     <View onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height))} style={{ paddingTop: top + 64, paddingBottom: 6 }}>
       {fav && <Haze shot={cover(fav)} />}
-      <Fade color={c.back} to="bottom" stops={[[0, 30], [1, 96]]} style={{ top: 0, bottom: 0 }} />
+      <Fade color={look.back} to="bottom" stops={[[0, 30], [1, 96]]} style={{ top: 0, bottom: 0 }} />
 
       <View style={{ paddingHorizontal: 20, gap: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          <View style={{ padding: 3, borderRadius: 51, borderWidth: 2, borderColor: 'rgba(255,255,255,.6)' }}>
-            {face ? <Face shot={face} size={92} alt={name} /> : <View style={{ width: 92, height: 92, borderRadius: 46, backgroundColor: '#22231f', alignItems: 'center', justifyContent: 'center' }}><Eyes width={54} /></View>}
+          <View style={{ padding: 3, borderRadius: 51, borderWidth: 2, borderColor: look.light ? 'rgba(24,25,23,.5)' : 'rgba(255,255,255,.6)' }}>
+            {face ? <Face shot={face} size={92} alt={name} /> : <View style={{ width: 92, height: 92, borderRadius: 46, backgroundColor: look.well, alignItems: 'center', justifyContent: 'center' }}><Eyes width={54} /></View>}
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <T kind="title" head lines={1} style={{ fontSize: 22, lineHeight: 27 }}>{name}</T>
-            <T kind="note" lines={1} color={c.quiet}>{place.filter(Boolean).join(', ')}</T>
+            <T kind="note" lines={1} color={look.quiet}>{place.filter(Boolean).join(', ')}</T>
             <View style={{ flexDirection: 'row', gap: 14 }}>
               <Stat n={fans} text={plural(fans, 'подписчик', 'подписчика', 'подписчиков')} onPress={() => go('fans')} />
               <Stat n={follows} text={plural(follows, 'подписка', 'подписки', 'подписок')} onPress={() => go('follows')} />
@@ -61,7 +63,7 @@ export function ProfileHead({ who, things, tab, onTab, onHeight, onShare }: Prop
           </View>
         </View>
 
-        {!!bio && <T color="#e4e3dd" style={{ fontSize: 16, lineHeight: 22 }}>{bio}</T>}
+        {!!bio && <T color={look.soft} style={{ fontSize: 16, lineHeight: 22 }}>{bio}</T>}
 
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {own ? (
@@ -85,18 +87,20 @@ export function ProfileHead({ who, things, tab, onTab, onHeight, onShare }: Prop
 
 /** Число и слово: ведут в список людей. */
 function Stat({ n, text, onPress }: { n: number; text: string; onPress: () => void }) {
+  const look = useLook();
   return (
     <Tap label={`${n} ${text}`} onPress={onPress} style={{ height: 40, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
       <T style={{ fontFamily: font.medium }}>{n}</T>
-      <T kind="note" color="#e4e3dd">{text}</T>
+      <T kind="note" color={look.soft}>{text}</T>
     </Tap>
   );
 }
 
 function Quiet({ text, icon, onPress }: { text: string; /** Вместо слова. */ icon?: IconName; onPress: () => void }) {
+  const look = useLook();
   return (
     <Tap label={text} onPress={onPress}>
-      <Glass tone="dark" radius={22} style={{ height: 44, minWidth: 44, paddingHorizontal: icon ? 10 : 18, alignItems: 'center', justifyContent: 'center' }}>
+      <Glass tone={look.light ? 'light' : 'dark'} radius={22} style={{ height: 44, minWidth: 44, paddingHorizontal: icon ? 10 : 18, alignItems: 'center', justifyContent: 'center' }}>
         {icon ? <Icon name={icon} size={22} /> : <T lines={1} style={{ fontFamily: font.medium }}>{text}</T>}
       </Glass>
     </Tap>
@@ -107,20 +111,21 @@ function Quiet({ text, icon, onPress }: { text: string; /** Вместо сло�
 export function Mark({ icon, label }: { icon: IconName; label: string }) {
   return (
     <View aria-label={label} style={{ position: 'absolute', left: 8, top: 8 }}>
-      <Glass tone="mid" radius={15} style={{ width: 30, height: 30, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={16} /></Glass>
+      <Glass tone="mid" radius={15} style={{ width: 30, height: 30, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={16} color={c.paper} /></Glass>
     </View>
   );
 }
 
 /** Истории человека по годам, даже про вещи, которые уже уехали к другим. */
 export function Stories({ who }: { who: string }) {
+  const look = useLook();
   const { things } = useStore();
   const all = things.flatMap((t) => t.stories.filter((s) => s.by === who && s.title).map((s) => ({ s, t }))).sort((a, b) => b.s.year - a.s.year || (b.s.at ?? 0) - (a.s.at ?? 0));
   if (!all.length) {
     return (
       <View style={{ padding: 40, gap: 6 }}>
         <T kind="title" style={{ textAlign: 'center' }}>Историй пока нет</T>
-        {who === 'me' && <T color={c.quiet} style={{ textAlign: 'center' }}>Здесь сложится твоя жизнь по годам, через вещи</T>}
+        {who === 'me' && <T color={look.quiet} style={{ textAlign: 'center' }}>Здесь сложится твоя жизнь по годам, через вещи</T>}
       </View>
     );
   }
@@ -135,7 +140,7 @@ export function Stories({ who }: { who: string }) {
               <View style={{ width: 92, height: 116, borderRadius: 20, overflow: 'hidden', backgroundColor: (s.shots[0] ?? cover(t)).bg }}><Photo shot={s.shots[0] ?? cover(t)} w={92} h={116} mode="tile" /></View>
               <View style={{ flex: 1, gap: 5 }}>
                 <T style={{ fontFamily: font.medium, fontSize: 17, lineHeight: 22 }}>{s.title}</T>
-                <T kind="note" color={c.quiet}>{s.when ? `${t.name}, ${s.when.toLowerCase().replace(` ${y}`, '')}` : t.name}</T>
+                <T kind="note" color={look.quiet}>{s.when ? `${t.name}, ${s.when.toLowerCase().replace(` ${y}`, '')}` : t.name}</T>
               </View>
             </Tap>
           ))}
@@ -147,6 +152,7 @@ export function Stories({ who }: { who: string }) {
 
 /** Сохранённое: чужие вещи, которые запомнились. Видишь только ты. */
 export function Saved() {
+  const look = useLook();
   const { w } = useFrame();
   const { things, saved } = useStore();
   const list = saved.flatMap((id) => things.find((t) => t.id === id) ?? []);
@@ -155,7 +161,7 @@ export function Saved() {
     return (
       <View style={{ padding: 40, gap: 6 }}>
         <T kind="title" style={{ textAlign: 'center' }}>Пока пусто</T>
-        <T color={c.quiet} style={{ textAlign: 'center' }}>Закладка на вещи кладёт её сюда. Видишь только ты</T>
+        <T color={look.quiet} style={{ textAlign: 'center' }}>Закладка на вещи кладёт её сюда. Видишь только ты</T>
       </View>
     );
   }
@@ -168,7 +174,7 @@ export function Saved() {
             <View style={{ width: cw, height: Math.round(cw * 1.2), borderRadius: 22, overflow: 'hidden', backgroundColor: cover(t).bg }}><Photo shot={cover(t)} w={cw} h={Math.round(cw * 1.2)} mode="tile" /></View>
             <View style={{ paddingHorizontal: 8, gap: 3 }}>
               <T style={{ fontFamily: font.medium }} lines={2}>{t.name}</T>
-              <T kind="note" color={c.quiet}>{`У ${who.of}`}</T>
+              <T kind="note" color={look.quiet}>{`У ${who.of}`}</T>
             </View>
           </Tap>
         );

@@ -11,12 +11,13 @@ import { T } from '@/components/ui';
 import { personOf, useStore } from '@/data/store';
 import { markFans } from '@/data/inbox';
 import { plural } from '@/lib';
-import { c } from '@/theme';
+import { useLook } from '@/theme/look';
 
 type Kind = 'fans' | 'follows' | 'likes';
 
 /** Список людей: подписчики, подписки, кому понравилось. Сначала знакомые, остальные числом. */
 export function Crowd({ kind, who = 'me', id }: { kind: Kind; who?: string; id?: string }) {
+  const look = useLook();
   const { w } = useFrame();
   const store = useStore();
   const [at, setAt] = useState<Kind>(kind);
@@ -39,8 +40,8 @@ export function Crowd({ kind, who = 'me', id }: { kind: Kind; who?: string; id?:
       )}
       <View style={{ marginTop: -8 }}>
         {list.map((x) => <PersonRow key={x} who={x} />)}
-        {rest > 0 && <T color={c.quiet} style={{ textAlign: 'center', paddingTop: 18 }}>{`${list.length ? 'И ещё ' : ''}${rest} ${plural(rest, 'человек', 'человека', 'человек')}, с кем вы не знакомы`}</T>}
-        {!all && <T color={c.quiet} style={{ textAlign: 'center', paddingTop: 60, paddingHorizontal: 40 }}>{at === 'fans' ? 'Покажи вещь, и кто-нибудь придёт' : 'Подпишись на того, чьи истории хочется дочитать'}</T>}
+        {rest > 0 && <T color={look.quiet} style={{ textAlign: 'center', paddingTop: 18 }}>{`${list.length ? 'И ещё ' : ''}${rest} ${plural(rest, 'человек', 'человека', 'человек')}, с кем вы не знакомы`}</T>}
+        {!all && <T color={look.quiet} style={{ textAlign: 'center', paddingTop: 60, paddingHorizontal: 40 }}>{at === 'fans' ? 'Покажи вещь, и кто-нибудь придёт' : 'Подпишись на того, чьи истории хочется дочитать'}</T>}
       </View>
     </Screen>
   );

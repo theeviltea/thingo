@@ -12,10 +12,12 @@ import { personOf, useStore, type News } from '@/data/store';
 import { cover } from '@/data/things';
 import { Blank } from '@/features/Chats';
 import { plural, shortWhen } from '@/lib';
-import { c, font } from '@/theme';
+import { font } from '@/theme';
+import { useLook } from '@/theme/look';
 
 /** Колокольчик: кто оценил, подписался, спросил, предложил обмен. */
 export default function Activity() {
+  const look = useLook();
   const store = useStore();
   const { talk } = useSheets();
   const { news, readNews } = store;
@@ -48,9 +50,9 @@ export default function Activity() {
             <View style={{ flex: 1, gap: 2 }}>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
                 <T lines={2} style={{ flexShrink: 1, fontFamily: font.medium, fontSize: 16, lineHeight: 21 }}>{who}</T>
-                <T kind="note" color={c.quiet}>{shortWhen(n.at)}</T>
+                <T kind="note" color={look.quiet}>{shortWhen(n.at)}</T>
               </View>
-              <T lines={2} color={c.quiet}>{words(n)}</T>
+              <T lines={2} color={look.quiet}>{words(n)}</T>
             </View>
             {t && n.kind !== 'follow' && <Cover shot={cover(t)} w={52} h={62} radius={14} alt={t.name} />}
           </Tap>
@@ -62,10 +64,10 @@ export default function Activity() {
   const hot = news.filter((n) => fresh.includes(n.id));
   const old = news.filter((n) => !fresh.includes(n.id));
   return (
-    <Screen title="Новости" onBack={() => (router.canGoBack() ? router.back() : router.navigate('/feed'))} right={<Round tone="mid" side="right" label="Уведомления" onPress={() => router.push({ pathname: '/settings/[page]', params: { page: 'push' } })}><Icon name="gear" /></Round>} bottom={<Nav />}>
+    <Screen title="Новости" onBack={() => (router.canGoBack() ? router.back() : router.navigate('/feed'))} right={<Round side="right" label="Уведомления" onPress={() => router.push({ pathname: '/settings/[page]', params: { page: 'push' } })}><Icon name="gear" /></Round>} bottom={<Nav />}>
       {([['Новое', hot], ['Раньше', old]] as const).map(([title, list]) => list.length > 0 && (
         <View key={title} style={{ gap: 2 }}>
-          <T color={c.quiet} style={{ paddingHorizontal: 20, fontFamily: font.medium }}>{title}</T>
+          <T color={look.quiet} style={{ paddingHorizontal: 20, fontFamily: font.medium }}>{title}</T>
           {list.map(row)}
         </View>
       ))}

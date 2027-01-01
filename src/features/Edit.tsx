@@ -13,15 +13,17 @@ import { useStore } from '@/data/store';
 import { cats, cover, lead, whenOf, type Cat } from '@/data/things';
 import { fromGallery } from '@/lib';
 import { c, font } from '@/theme';
+import { useLook } from '@/theme/look';
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/me'));
 
 /** Кнопка «Готово» внизу экранов правки. */
 function Done({ text = 'Готово', onPress }: { text?: string; onPress: () => void }) {
+  const look = useLook();
   const { bottom } = useFrame();
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingTop: 40, paddingBottom: bottom + 4, zIndex: 4 }}>
-      <Fade color={c.back} stops={[[1, 50], [0, 100]]} style={{ top: 0, bottom: 0 }} />
+      <Fade color={look.back} stops={[[1, 50], [0, 100]]} style={{ top: 0, bottom: 0 }} />
       <Lime text={text} wide onPress={onPress} />
     </View>
   );
@@ -29,16 +31,17 @@ function Done({ text = 'Готово', onPress }: { text?: string; onPress: () =
 
 /** Поле в группе: подпись сверху, текст снизу, без рамок. */
 function Line({ label, value, onChange, max, many, before, hint }: { label: string; value: string; onChange: (v: string) => void; max: number; many?: boolean; before?: string; hint?: string }) {
+  const look = useLook();
   return (
     <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 4 }}>
       <View style={{ flexDirection: 'row' }}>
-        <T kind="note" color={c.quiet} style={{ flex: 1 }}>{label}</T>
-        {many && <T kind="note" color={c.quiet}>{`${value.length} из ${max}`}</T>}
+        <T kind="note" color={look.quiet} style={{ flex: 1 }}>{label}</T>
+        {many && <T kind="note" color={look.quiet}>{`${value.length} из ${max}`}</T>}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-        {before && <T color={c.quiet} style={{ fontSize: 17, lineHeight: 24 }}>{before}</T>}
-        <TextInput aria-label={label} placeholder={hint} placeholderTextColor="rgba(250,249,245,.62)" selectionColor={c.lime} value={value} onChangeText={onChange} maxLength={max} multiline={many} autoCapitalize={before ? 'none' : 'sentences'}
-          style={{ flex: 1, minWidth: 0, padding: 0, minHeight: many ? 48 : 24, color: c.paper, fontFamily: font.medium, fontSize: 17, lineHeight: 24, outlineWidth: 0, outlineStyle: 'solid', outlineColor: 'transparent', textAlignVertical: 'top' }} />
+        {before && <T color={look.quiet} style={{ fontSize: 17, lineHeight: 24 }}>{before}</T>}
+        <TextInput aria-label={label} placeholder={hint} placeholderTextColor={look.hint} selectionColor={c.lime} value={value} onChangeText={onChange} maxLength={max} multiline={many} autoCapitalize={before ? 'none' : 'sentences'}
+          style={{ flex: 1, minWidth: 0, padding: 0, minHeight: many ? 48 : 24, color: look.ink, fontFamily: font.medium, fontSize: 17, lineHeight: 24, outlineWidth: 0, outlineStyle: 'solid', outlineColor: 'transparent', textAlignVertical: 'top' }} />
       </View>
     </View>
   );
@@ -46,6 +49,7 @@ function Line({ label, value, onChange, max, many, before, hint }: { label: stri
 
 /** Правка профиля. Меняем черновик, сохраняем одной кнопкой. */
 export function EditMe() {
+  const look = useLook();
   const store = useStore();
   const { menu, sure } = useSheets();
   const [me, setMe] = useState(store.me);
@@ -62,11 +66,11 @@ export function EditMe() {
   };
   return (
     <Screen title="Профиль" onBack={() => (dirty ? sure({ title: 'Не сохранять?', note: 'Правки пропадут', yes: 'Не сохранять', go: leave }) : leave())} bottom={<Done onPress={save} />}>
-      {pinned && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 300 }}><Haze shot={cover(pinned)} /><Fade color={c.back} to="bottom" stops={[[0.2, 0], [1, 96]]} style={{ top: 0, bottom: 0 }} /></View>}
+      {pinned && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 300 }}><Haze shot={cover(pinned)} /><Fade color={look.back} to="bottom" stops={[[0.2, 0], [1, 96]]} style={{ top: 0, bottom: 0 }} /></View>}
       <View style={{ alignItems: 'center', paddingTop: 8 }}>
         <Tap label="Сменить фото" onPress={() => menu('Фото профиля', [{ text: 'Выбрать из галереи', icon: 'image', go: photo }, ...(me.face ? [{ text: 'Убрать фото', icon: 'trash' as const, go: () => set({ face: undefined }) }] : [])])}>
           {me.face ? <Face shot={me.face} size={112} alt={me.name} /> : <Avatar who="nobody" size={112} />}
-          <View style={{ position: 'absolute', right: 0, bottom: 0, width: 40, height: 40, borderRadius: 20, backgroundColor: c.paper, alignItems: 'center', justifyContent: 'center' }}><Icon name="image" size={20} color={c.ink} /></View>
+          <View style={{ position: 'absolute', right: 0, bottom: 0, width: 40, height: 40, borderRadius: 20, backgroundColor: look.ink, alignItems: 'center', justifyContent: 'center' }}><Icon name="image" size={20} color={look.onInk} /></View>
         </Tap>
       </View>
       <Group>
@@ -79,15 +83,15 @@ export function EditMe() {
         <View style={{ gap: 12 }}>
           <View style={{ paddingHorizontal: 28, gap: 2 }}>
             <T style={{ fontFamily: font.medium, fontSize: 16, lineHeight: 21 }}>Любимая вещь</T>
-            <T kind="note" color={c.quiet}>Стоит в профиле первой, её снимок под шапкой</T>
+            <T kind="note" color={look.quiet}>Стоит в профиле первой, её снимок под шапкой</T>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 12 }}>
             {store.mine.map((t) => {
               const on = t.id === me.pin;
               return (
-                <Tap key={t.id} label={t.name} aria-pressed={on} onPress={() => set({ pin: on ? undefined : t.id })} style={{ padding: 3, borderRadius: 25, borderWidth: 2, borderColor: on ? c.paper : 'transparent' }}>
+                <Tap key={t.id} label={t.name} aria-pressed={on} onPress={() => set({ pin: on ? undefined : t.id })} style={{ padding: 3, borderRadius: 25, borderWidth: 2, borderColor: on ? look.ink : 'transparent' }}>
                   <Cover shot={cover(t)} w={84} h={104} radius={20} alt={t.name} />
-                  {on && <View style={{ position: 'absolute', right: 9, top: 9, width: 26, height: 26, borderRadius: 13, backgroundColor: c.paper, alignItems: 'center', justifyContent: 'center' }}><Icon name="tick" size={16} color={c.ink} /></View>}
+                  {on && <View style={{ position: 'absolute', right: 9, top: 9, width: 26, height: 26, borderRadius: 13, backgroundColor: look.ink, alignItems: 'center', justifyContent: 'center' }}><Icon name="tick" size={16} color={look.onInk} /></View>}
                 </Tap>
               );
             })}
@@ -103,6 +107,7 @@ export function EditMe() {
 
 /** Правка вещи: имя, категория, обложка, кто видит, истории. */
 export function EditThing({ id }: { id: string }) {
+  const look = useLook();
   const store = useStore();
   const { sure } = useSheets();
   const t = store.mine.find((x) => x.id === id);
@@ -121,18 +126,18 @@ export function EditThing({ id }: { id: string }) {
         <Line label="Что это" value={name} onChange={setName} max={50} hint="Часы, книга, ботинки" />
       </Group>
       <View style={{ gap: 10 }}>
-        <T color={c.quiet} style={{ paddingHorizontal: 28, fontFamily: font.medium }}>Категория</T>
+        <T color={look.quiet} style={{ paddingHorizontal: 28, fontFamily: font.medium }}>Категория</T>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
           {(Object.keys(cats) as Cat[]).sort((a, b) => Number(b === t.cat) - Number(a === t.cat)).map((k) => <Chip key={k} text={cats[k]} on={t.cat === k} onPress={() => store.change(t.id, { cat: k })} />)}
         </ScrollView>
       </View>
       {covers.length > 1 && (
         <View style={{ gap: 10 }}>
-          <T color={c.quiet} style={{ paddingHorizontal: 28, fontFamily: font.medium }}>Обложка</T>
+          <T color={look.quiet} style={{ paddingHorizontal: 28, fontFamily: font.medium }}>Обложка</T>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 12 }}>
             {covers.map((s) => {
               const on = lead(t).id === s.id;
-              return <Tap key={s.id} label={s.title || 'Снимок'} aria-pressed={on} onPress={() => store.change(t.id, { front: s.id })} style={{ padding: 3, borderRadius: 25, borderWidth: 2, borderColor: on ? c.paper : 'transparent' }}><Cover shot={s.shots[0]} w={96} h={120} radius={20} /></Tap>;
+              return <Tap key={s.id} label={s.title || 'Снимок'} aria-pressed={on} onPress={() => store.change(t.id, { front: s.id })} style={{ padding: 3, borderRadius: 25, borderWidth: 2, borderColor: on ? look.ink : 'transparent' }}><Cover shot={s.shots[0]} w={96} h={120} radius={20} /></Tap>;
             })}
           </ScrollView>
         </View>
@@ -146,7 +151,7 @@ export function EditThing({ id }: { id: string }) {
           const mine = s.by === 'me' && !s.swap;
           return (
             <Row key={s.id} title={s.title} note={mine ? whenOf(s) : `${whenOf(s)}, ${s.swap ? 'обмен' : 'не твоя'}`} quiet={!mine} onPress={() => (mine ? router.push({ pathname: '/add', params: { thing: t.id, story: s.id } }) : store.say(s.swap ? 'Обмен из истории не вычеркнуть' : 'Её рассказал прошлый хозяин'))}>
-              {s.shots[0] ? <Cover shot={s.shots[0]} w={44} h={52} radius={14} /> : <View style={{ width: 44, height: 52, borderRadius: 14, backgroundColor: '#2a2b26', alignItems: 'center', justifyContent: 'center' }}><Icon name="text" size={20} color={c.quiet} /></View>}
+              {s.shots[0] ? <Cover shot={s.shots[0]} w={44} h={52} radius={14} /> : <View style={{ width: 44, height: 52, borderRadius: 14, backgroundColor: look.well, alignItems: 'center', justifyContent: 'center' }}><Icon name="text" size={20} color={look.quiet} /></View>}
             </Row>
           );
         })}

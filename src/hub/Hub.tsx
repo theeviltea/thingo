@@ -8,14 +8,16 @@ import { enterWith } from '@/b/go';
 import { Tap, Wordmark } from '@/components/ui';
 import { useStore } from '@/data/store';
 import { c, font } from '@/theme';
+import { useLook } from '@/theme/look';
 
 import { screens, versions, type Screen, type Version } from './versions';
 
-const line = '#3a3b36';
 const words = (size: number, height: number, family: string, color: string): TextStyle => ({ fontFamily: family, fontSize: size, lineHeight: height, color });
 
 /** Первый экран превью: один и тот же экран в разных версиях рядом. Нажал, и он живой. */
 export function Hub() {
+  const look = useLook();
+  const line = look.light ? '#d3d1c6' : '#3a3b36';
   const win = useWindowDimensions();
   const inset = useSafeAreaInsets();
   const store = useStore();
@@ -45,8 +47,8 @@ export function Hub() {
   const tabs = screens.map((s) => {
     const on = s.id === at;
     return (
-      <Tap key={s.id} label={s.text} aria-pressed={on} onPress={() => setAt(s.id)} style={{ height: 44, paddingHorizontal: 14, borderRadius: 10, justifyContent: 'center', backgroundColor: on ? c.paper : 'transparent', borderWidth: 1, borderColor: on ? c.paper : line }}>
-        <Text style={words(15, 20, font.medium, on ? c.ink : c.paper)}>{s.text}</Text>
+      <Tap key={s.id} label={s.text} aria-pressed={on} onPress={() => setAt(s.id)} style={{ height: 44, paddingHorizontal: 14, borderRadius: 10, justifyContent: 'center', backgroundColor: on ? look.ink : 'transparent', borderWidth: 1, borderColor: on ? look.ink : line }}>
+        <Text style={words(15, 20, font.medium, on ? look.onInk : look.ink)}>{s.text}</Text>
       </Tap>
     );
   });
@@ -56,15 +58,15 @@ export function Hub() {
       {versions.map((v) => (
         <View key={v.id} style={{ width: pw, gap: 14 }}>
           <Tap label={`${v.name}: открыть «${name}»`} onPress={() => go(v, at)}>
-            <View style={{ width: pw, height: Math.round((pw * 844) / 390), borderRadius: pw * 0.11, overflow: 'hidden', backgroundColor: '#232420', borderWidth: 1, borderColor: line }}>
-              <Image source={v.shots[at]} alt={`${v.name}, ${name}`} contentFit="cover" transition={120} style={{ width: '100%', height: '100%' }} />
+            <View style={{ width: pw, height: Math.round((pw * 844) / 390), borderRadius: pw * 0.11, overflow: 'hidden', backgroundColor: look.cell, borderWidth: 1, borderColor: line }}>
+              <Image source={(look.light ? v.light : v.shots)[at]} alt={`${v.name}, ${name}`} contentFit="cover" transition={120} style={{ width: '100%', height: '100%' }} />
             </View>
           </Tap>
           <View style={{ gap: 4, flex: 1 }}>
-            <Text role="heading" style={words(wide ? 20 : 17, wide ? 25 : 22, font.semi, c.paper)}>{v.name}</Text>
-            <Text style={words(wide ? 15 : 14, wide ? 21 : 19, font.regular, c.quiet)}>{v.line}</Text>
+            <Text role="heading" style={words(wide ? 20 : 17, wide ? 25 : 22, font.semi, look.ink)}>{v.name}</Text>
+            <Text style={words(wide ? 15 : 14, wide ? 21 : 19, font.regular, look.quiet)}>{v.line}</Text>
           </View>
-          <Tap label={`Пройти ${v.name} с начала`} onPress={() => go(v, 'start')} style={{ height: 48, borderRadius: 10, borderWidth: 1.5, borderColor: c.lime, alignItems: 'center', justifyContent: 'center' }}><Text style={words(15, 20, font.semi, c.paper)}>С начала</Text></Tap>
+          <Tap label={`Пройти ${v.name} с начала`} onPress={() => go(v, 'start')} style={{ height: 48, borderRadius: 10, borderWidth: 1.5, borderColor: look.light ? look.ink : c.lime, alignItems: 'center', justifyContent: 'center' }}><Text style={words(15, 20, font.semi, look.ink)}>С начала</Text></Tap>
         </View>
       ))}
     </View>
@@ -74,15 +76,15 @@ export function Hub() {
     <View style={{ gap: wide ? 20 : 12 }}>
       <Wordmark width={wide ? 150 : 104} />
       <View style={{ gap: 8 }}>
-        <Text role="heading" style={[words(wide ? 40 : 28, wide ? 44 : 33, font.semi, c.paper), { letterSpacing: wide ? -1 : -0.6 }]}>Две версии одного приложения</Text>
-        <Text style={[words(16, 23, font.regular, c.quiet), { maxWidth: 420 }]}>Люди, вещи и истории в них одинаковые, разные структура и стиль. Выбери экран и нажми на телефон, он откроется вживую</Text>
+        <Text role="heading" style={[words(wide ? 40 : 28, wide ? 44 : 33, font.semi, look.ink), { letterSpacing: wide ? -1 : -0.6 }]}>Две версии одного приложения</Text>
+        <Text style={[words(16, 23, font.regular, look.quiet), { maxWidth: 420 }]}>Люди, вещи и истории в них одинаковые, разные структура и стиль. Выбери экран и нажми на телефон, он откроется вживую</Text>
       </View>
     </View>
   );
-  const note = <Text style={words(13, 18, font.regular, c.quiet)}>Это прототип. Люди, события и цифры придуманы, состояние сбрасывается при перезагрузке. Вернуться сюда можно из настроек профиля, группа «Для показа»</Text>;
+  const note = <Text style={words(13, 18, font.regular, look.quiet)}>Это прототип. Люди, события и цифры придуманы, состояние сбрасывается при перезагрузке. Вернуться сюда можно из настроек профиля, группа «Для показа»</Text>;
 
   return (
-    <ScrollView style={{ flex: 1, width: win.width, backgroundColor: c.ink }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: wide ? 'center' : undefined, paddingTop: Math.max(inset.top, 0) + (wide ? 32 : 20), paddingBottom: inset.bottom + 28 }}>
+    <ScrollView style={{ flex: 1, width: win.width, backgroundColor: look.light ? look.back : c.ink }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: wide ? 'center' : undefined, paddingTop: Math.max(inset.top, 0) + (wide ? 32 : 20), paddingBottom: inset.bottom + 28 }}>
       {wide ? (
         <View style={{ width: room, flexDirection: 'row', gap, alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ width: side, gap: 28 }}>{intro}<View role="group" aria-label="Экран" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{tabs}</View>{note}</View>

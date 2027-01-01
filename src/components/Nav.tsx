@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useStore } from '@/data/store';
 import type { IconName } from '@/icons/icons';
 import { c, inkOn, softOn, type Tone } from '@/theme';
+import { useLook } from '@/theme/look';
 
 import { Face } from './Photo';
 import { Count, Dock, Icon, Tap } from './ui';
@@ -21,8 +22,10 @@ const places: { id: Place; text: string; icon: IconName; to: '/feed' | '/explore
 export const NAV = 64;
 
 /** Меню: четыре места и плюс, одни иконки. Слова остаются для скринридера. Есть везде, кроме съёмки, обмена, переписки и правки. */
-export function Nav({ here, onTop, tone = 'mid' }: { here?: Place; /** На кремовой странице плашка тоже светлая. */ tone?: Tone; /** Тап по месту, где уже стоишь. */ onTop?: () => void }) {
+export function Nav({ here, onTop, tone: asked }: { here?: Place; /** На кремовой странице плашка светлая и в тёмной теме. */ tone?: Tone; /** Тап по месту, где уже стоишь. */ onTop?: () => void }) {
   const store = useStore();
+  const look = useLook();
+  const tone = asked ?? look.tone;
   const face = store.me.face;
   const spot = (p: (typeof places)[number]) => {
     const on = here === p.id;

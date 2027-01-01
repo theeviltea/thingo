@@ -12,21 +12,23 @@ import { plain } from '@/data/search';
 import { personOf, useStore, type Chat, type Msg } from '@/data/store';
 import { whom } from '@/data/things';
 import { buzz, plural, shortWhen } from '@/lib';
-import { c, font } from '@/theme';
+import { font } from '@/theme';
+import { useLook } from '@/theme/look';
 
 import { DealStrip } from './Deal';
 
 /** Пусто: глаза, строка, одно действие. */
 export function Blank({ title, text, button, onPress }: { title: string; text: string; button?: string; onPress?: () => void }) {
+  const look = useLook();
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18, paddingHorizontal: 36, paddingBottom: 60 }}>
       <Eyes seek width={72} />
       <View style={{ gap: 8 }}>
         <T kind="title" head style={{ textAlign: 'center', fontSize: 24, lineHeight: 29 }}>{title}</T>
-        <T color={c.quiet} style={{ textAlign: 'center', fontSize: 16, lineHeight: 23 }}>{text}</T>
+        <T color={look.quiet} style={{ textAlign: 'center', fontSize: 16, lineHeight: 23 }}>{text}</T>
       </View>
       {button && onPress && (
-        <Tap label={button} onPress={onPress} style={{ height: 52, paddingHorizontal: 24, borderRadius: 26, backgroundColor: c.paper, justifyContent: 'center' }}><T kind="button" color={c.ink}>{button}</T></Tap>
+        <Tap label={button} onPress={onPress} style={{ height: 52, paddingHorizontal: 24, borderRadius: 26, backgroundColor: look.ink, justifyContent: 'center' }}><T kind="button" color={look.onInk}>{button}</T></Tap>
       )}
     </View>
   );
@@ -40,6 +42,7 @@ function lastLine(m: Msg, thing?: string) {
 
 /** Все переписки. Сверху живые обмены и запросы от незнакомых. */
 export function Chats() {
+  const look = useLook();
   const { w, h, top } = useFrame();
   const store = useStore();
   const page = useRef<ScrollView>(null);
@@ -58,7 +61,7 @@ export function Chats() {
   deals.sort((a, b) => (rank[a.state] - rank[b.state]) || Number(a.from === 'me') - Number(b.from === 'me'));
   const blank = !all.length;
   return (
-    <View style={{ width: w, height: h, backgroundColor: c.back, overflow: 'hidden' }}>
+    <View style={{ width: w, height: h, backgroundColor: look.back, overflow: 'hidden' }}>
       <ScrollView ref={page} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} contentContainerStyle={{ minHeight: h, paddingTop: top + 68, paddingBottom: 110 }}>
         {all.length > 4 && <View style={{ paddingHorizontal: 12, paddingBottom: 12, flexDirection: 'row' }}><Field label="Имя или слово из переписки" value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} returnKeyType="search" /></View>}
         {!q && deals.length > 0 && (
@@ -66,23 +69,23 @@ export function Chats() {
         )}
         {!q && asks.length > 0 && (
           <Tap label={`Запросы, ${asks.length}`} onPress={() => router.push('/requests')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, height: 84 }}>
-            <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: '#1f201c', alignItems: 'center', justifyContent: 'center' }}><Icon name="inbox" /></View>
+            <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: look.cell, alignItems: 'center', justifyContent: 'center' }}><Icon name="inbox" /></View>
             <View style={{ flex: 1, gap: 3 }}>
               <T style={{ fontFamily: font.medium, fontSize: 17, lineHeight: 22 }}>Запросы</T>
-              <T lines={1} color={c.quiet}>{`${asks.map((who) => personOf(who).name).join(', ')}. Вы пока не знакомы`}</T>
+              <T lines={1} color={look.quiet}>{`${asks.map((who) => personOf(who).name).join(', ')}. Вы пока не знакомы`}</T>
             </View>
-            <T color={c.quiet} style={{ fontFamily: font.medium }}>{asks.length}</T>
-            <Icon name="chevron" size={20} color={c.quiet} />
+            <T color={look.quiet} style={{ fontFamily: font.medium }}>{asks.length}</T>
+            <Icon name="chevron" size={20} color={look.quiet} />
           </Tap>
         )}
         {list.map((who) => <ChatRow key={who} who={who} chat={store.chats[who]} />)}
-        {!!q && !list.length && <T color={c.quiet} style={{ textAlign: 'center', paddingTop: 60 }}>Такого разговора нет</T>}
+        {!!q && !list.length && <T color={look.quiet} style={{ textAlign: 'center', paddingTop: 60 }}>Такого разговора нет</T>}
         {blank && (store.telegram
           ? <Blank title="Пока тихо" text="Спроси у хозяина про вещь, и разговор появится здесь" button="Смотреть вещи" onPress={() => router.navigate('/explore')} />
           : <Blank title="Разговоры про вещи" text="Где взял, как ухаживал, не отдашь ли. Всё это здесь" button="Войти через Telegram" onPress={() => { store.login(); store.finishStart(); }} />)}
       </ScrollView>
       <Heading text="Чаты" />
-      <Round tone="mid" label="На главную" onPress={() => router.navigate('/feed')}><Eyes /></Round>
+      <Round label="На главную" onPress={() => router.navigate('/feed')}><Eyes /></Round>
       <Nav here="chats" onTop={() => page.current?.scrollTo({ y: 0, animated: true })} />
     </View>
   );
@@ -112,6 +115,7 @@ export function useChatMenu() {
 }
 
 function ChatRow({ who, chat }: { who: string; chat: Chat }) {
+  const look = useLook();
   const store = useStore();
   const open = useChatMenu();
   const p = personOf(who);
@@ -124,13 +128,13 @@ function ChatRow({ who, chat }: { who: string; chat: Chat }) {
       <View style={{ flex: 1, gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <T lines={1} style={{ flexShrink: 1, fontFamily: font.medium, fontSize: 17, lineHeight: 22 }}>{p.name}</T>
-          {chat.muted && <Icon name="mute" size={16} color={c.quiet} />}
+          {chat.muted && <Icon name="mute" size={16} color={look.quiet} />}
           <View style={{ flex: 1 }} />
-          <T kind="note" color={c.quiet}>{shortWhen(last.at)}</T>
+          <T kind="note" color={look.quiet}>{shortWhen(last.at)}</T>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 24 }}>
-          <View style={{ flex: 1 }}><T lines={1} color={fresh && !chat.muted ? c.paper : c.quiet}>{busy ? 'Печатает…' : lastLine(last, store.things.find((t) => t.id === last.thing)?.name)}</T></View>
-          {fresh && (chat.muted ? <View style={{ minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: '#33342f', alignItems: 'center', justifyContent: 'center' }}><T kind="note" style={{ fontFamily: font.medium }}>{chat.unread}</T></View> : <Count n={chat.unread} />)}
+          <View style={{ flex: 1 }}><T lines={1} color={fresh && !chat.muted ? look.ink : look.quiet}>{busy ? 'Печатает…' : lastLine(last, store.things.find((t) => t.id === last.thing)?.name)}</T></View>
+          {fresh && (chat.muted ? <View style={{ minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: look.light ? look.well : '#33342f', alignItems: 'center', justifyContent: 'center' }}><T kind="note" style={{ fontFamily: font.medium }}>{chat.unread}</T></View> : <Count n={chat.unread} />)}
         </View>
       </View>
     </Tap>
@@ -139,11 +143,12 @@ function ChatRow({ who, chat }: { who: string; chat: Chat }) {
 
 /** Написали незнакомые: сначала смотришь, потом решаешь. */
 export function Requests() {
+  const look = useLook();
   const store = useStore();
   const list = Object.keys(store.chats).filter((who) => store.chats[who].request);
   return (
     <Screen title="Запросы" onBack={() => (router.canGoBack() ? router.back() : router.replace('/chats'))} bottom={<Nav here="chats" onTop={() => router.navigate('/chats')} />}>
-      <T color={c.quiet} style={{ paddingHorizontal: 20 }}>Ты на них не подписан. Они не узнают, что ты прочитал, пока не ответишь</T>
+      <T color={look.quiet} style={{ paddingHorizontal: 20 }}>Ты на них не подписан. Они не узнают, что ты прочитал, пока не ответишь</T>
       <View>
         {list.map((who) => {
           const p = personOf(who);
@@ -154,15 +159,15 @@ export function Requests() {
               <Pressable role="button" aria-label={`Запрос от ${p.of}`} onPress={() => router.push({ pathname: '/chat/[who]', params: { who } })} style={{ flexDirection: 'row', gap: 14 }}>
                 <Avatar who={who} size={60} />
                 <View style={{ flex: 1, gap: 3 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}><T style={{ flex: 1, fontFamily: font.medium, fontSize: 17, lineHeight: 22 }}>{p.name}</T><T kind="note" color={c.quiet}>{shortWhen(last.at)}</T></View>
-                  <T kind="note" color={c.quiet}>{`${p.fans} ${plural(p.fans, 'подписчик', 'подписчика', 'подписчиков')}, ${n ? `${n} ${plural(n, 'вещь', 'вещи', 'вещей')}` : 'вещей пока нет'}`}</T>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}><T style={{ flex: 1, fontFamily: font.medium, fontSize: 17, lineHeight: 22 }}>{p.name}</T><T kind="note" color={look.quiet}>{shortWhen(last.at)}</T></View>
+                  <T kind="note" color={look.quiet}>{`${p.fans} ${plural(p.fans, 'подписчик', 'подписчика', 'подписчиков')}, ${n ? `${n} ${plural(n, 'вещь', 'вещи', 'вещей')}` : 'вещей пока нет'}`}</T>
                   <T lines={3}>{store.chats[who].msgs.map((m) => m.text).join('. ')}</T>
                 </View>
               </Pressable>
             </View>
           );
         })}
-        {!list.length && <T color={c.quiet} style={{ textAlign: 'center', paddingTop: 80 }}>Новых запросов нет</T>}
+        {!list.length && <T color={look.quiet} style={{ textAlign: 'center', paddingTop: 80 }}>Новых запросов нет</T>}
       </View>
     </Screen>
   );

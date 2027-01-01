@@ -13,12 +13,13 @@ import { toTab } from './go';
 import { Nav } from './Nav';
 import { Pic } from './Pic';
 import { useB } from './state';
-import { b, PAD, r } from './theme';
+import { PAD, r, usePaint } from './theme';
 import { Badge, Btn, Head, Ico, Icon, Line, Strip, T, Tabs, Tap, Wordmark } from './ui';
 
 type Kind = 'you' | 'follow';
 
 export function Home() {
+  const b = usePaint();
   const { top } = useFrame();
   const store = useStore();
   const { cols, interests, taste } = useB();
@@ -51,7 +52,7 @@ export function Home() {
               <Tap label={`Вещь дня: ${day.name}`} onPress={toThing(day.id)} style={{ margin: PAD, marginBottom: 2, padding: 10, borderRadius: r.l, backgroundColor: b.up, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <Pic shot={cover(day)} still style={{ width: 68, height: 68 }} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <T kind="tag" color={b.lime}>Вещь дня</T>
+                  <T kind="tag" color={b.hot}>Вещь дня</T>
                   <T kind="sub" lines={1}>{day.name}</T>
                   <T kind="small" color={b.quiet} lines={1}>{nameOf(day.owner)}, {warmth(day)} {plural(warmth(day), 'отклик', 'отклика', 'откликов')}</T>
                 </View>
@@ -84,6 +85,7 @@ export function Home() {
 
 /** Подписок нет: говорим честно и показываем, на кого можно подписаться. */
 function NoOne() {
+  const b = usePaint();
   const { folk, things } = useStore();
   const ready = folk.filter((who) => things.some((t) => t.owner === who));
   return (

@@ -13,11 +13,12 @@ import { mix, talesOf } from './Explore';
 import { goBack } from './go';
 import { Nav } from './Nav';
 import { useB } from './state';
-import { b, GAP, PAD, r } from './theme';
+import { GAP, PAD, r, usePaint } from './theme';
 import { Bar, Chip, Empty, Head, Icon, Strip, T } from './ui';
 
 /** Тема внутри обзора: вещи вперемешку с историями, ниже коллекции, истории и люди. Пустых рубрик нет. */
 export function Category() {
+  const b = usePaint();
   const { cat } = useLocalSearchParams<{ cat: string }>();
   const store = useStore();
   const { cols } = useB();

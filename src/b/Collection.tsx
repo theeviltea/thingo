@@ -9,11 +9,12 @@ import { goBack } from './go';
 import { Nav } from './Nav';
 import { Avatar } from './Pic';
 import { useB } from './state';
-import { b, GAP, PAD } from './theme';
+import { GAP, PAD, usePaint } from './theme';
 import { Bar, Empty, Head, Ico, Icon, Strip, T, Tap } from './ui';
 
 /** Коллекция: несколько самостоятельных вещей одного человека и то, что их связывает. */
 export function Collection() {
+  const b = usePaint();
   const { id } = useLocalSearchParams<{ id: string }>();
   const store = useStore();
   const { w } = useFrame();

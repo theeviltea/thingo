@@ -7,7 +7,7 @@ import { Post } from './cards';
 
 import { goBack } from './go';
 import { ThingBody } from './ThingPage';
-import { b, PAD } from './theme';
+import { PAD, usePaint } from './theme';
 import { Bar, Head, Line, T, Tabs } from './ui';
 
 type Kind = 'min' | 'tale' | 'live';
@@ -35,6 +35,7 @@ const stages: Record<Kind, { text: string; note: string; t: Thing }> = {
 
 /** Для показа: как одна карточка растёт вместе с вещью. */
 export function States() {
+  const b = usePaint();
   const [at, setAt] = useState<Kind>('min');
   const { t, note } = stages[at];
   return (

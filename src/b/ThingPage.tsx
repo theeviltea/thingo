@@ -13,11 +13,12 @@ import { goBack } from './go';
 import { Nav } from './Nav';
 import { Avatar, Gallery, Pic, tall } from './Pic';
 import { useB, type Item } from './state';
-import { b, face, PAD, r } from './theme';
+import { face, PAD, r, usePaint } from './theme';
 import { Bar, Btn, Head, Ico, Icon, Line, Strip, Stroke, T, Tap } from './ui';
 
 /** Вещь: одна на всё приложение. Откуда ни зайди, те же снимки, истории и одна ветка комментариев. */
 export function ThingPage() {
+  const b = usePaint();
   const { id, s } = useLocalSearchParams<{ id: string; s?: string }>();
   const store = useStore();
   const { open, act, need } = useB();
@@ -58,6 +59,7 @@ const sinceOf = (t: Thing) => {
 };
 
 export function ThingBody({ t, focus, onFocus, demo }: { t: Thing; focus?: string; onFocus?: (y: number) => void; /** Показ состояний: только содержимое, без соседних вещей. */ demo?: boolean }) {
+  const b = usePaint();
   const { w } = useFrame();
   const store = useStore();
   const { look, colOf, open } = useB();
@@ -139,6 +141,7 @@ export function ThingBody({ t, focus, onFocus, demo }: { t: Thing; focus?: strin
 
 /** Глава: дата, что случилось и снимки того времени. */
 function Chapter({ t, s, last, onLayout }: { t: Thing; s: Story; last: boolean; onLayout: (y: number) => void }) {
+  const b = usePaint();
   const { look } = useB();
   const { me } = useStore();
   const [, day, year] = whenOf(s).match(/^(?:(.*) )?(\d{4})$/) ?? [null, whenOf(s).toLowerCase(), String(s.year)];
@@ -164,6 +167,7 @@ function Chapter({ t, s, last, onLayout }: { t: Thing; s: Story; last: boolean; 
 }
 
 export function Remark({ by, text, ago, owner }: { by: string; text: string; ago: string; owner?: boolean }) {
+  const b = usePaint();
   const { me } = useStore();
   return (
     <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: PAD, paddingVertical: 8 }}>

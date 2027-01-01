@@ -7,7 +7,7 @@ import { useStore } from '@/data/store';
 import type { IconName } from '@/icons/icons';
 
 import { spot, toTab, type Place, type TabPath } from './go';
-import { b, r } from './theme';
+import { r, usePaint } from './theme';
 import { Badge, Icon, T, Tap } from './ui';
 
 const places: { id: Place; text: string; icon: IconName; to: TabPath }[] = [
@@ -19,6 +19,7 @@ const places: { id: Place; text: string; icon: IconName; to: TabPath }[] = [
 
 /** Нижняя панель: непрозрачная, с подписями, всегда на месте. Экран над ней заканчивается, а не заезжает под неё. */
 export function Nav({ here: home, deep, onTop }: { here: Place; /** Экран внутри раздела: светится тот, откуда пришли, а here нужен, если зашли сразу сюда. */ deep?: boolean; /** Тап по разделу, где уже стоишь. */ onTop?: () => void }) {
+  const b = usePaint();
   const { bottom } = useFrame();
   const { unread, telegram } = useStore();
   const [from] = useState(() => spot.at);
@@ -28,8 +29,8 @@ export function Nav({ here: home, deep, onTop }: { here: Place; /** Экран �
     const n = p.id === 'chats' && telegram ? unread.length : 0;
     return (
       <Tap key={p.id} role="tab" aria-selected={on} label={n ? `${p.text}, новых: ${n}` : p.text} onPress={() => (on && onTop ? onTop() : toTab(p.to))} style={{ flex: 1, height: 56, alignItems: 'center', justifyContent: 'center', gap: 3 }}>
-        <View><Icon name={p.icon} size={25} color={on ? b.lime : b.ink} />{n > 0 && <Badge n={n} style={{ position: 'absolute', left: 15, top: -7 }} />}</View>
-        <T kind="tag" color={on ? b.lime : b.soft} lines={1}>{p.text}</T>
+        <View><Icon name={p.icon} size={25} color={on ? b.hot : b.ink} />{n > 0 && <Badge n={n} style={{ position: 'absolute', left: 15, top: -7 }} />}</View>
+        <T kind="tag" color={on ? b.hot : b.soft} lines={1}>{p.text}</T>
       </Tap>
     );
   };

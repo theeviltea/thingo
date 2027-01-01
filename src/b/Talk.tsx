@@ -11,11 +11,12 @@ import { goBack } from './go';
 import { Pic } from './Pic';
 import { useB } from './state';
 import { Remark } from './ThingPage';
-import { b, PAD, r } from './theme';
+import { PAD, r, usePaint } from './theme';
 import { Bar, Chip, Empty, Icon, Strip, T, Tap } from './ui';
 
 /** Комментарии к вещи. Ветка одна, откуда бы ни пришёл. */
 export function Talk() {
+  const b = usePaint();
   const { id } = useLocalSearchParams<{ id: string }>();
   const store = useStore();
   const { need } = useB();

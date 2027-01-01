@@ -1,4 +1,4 @@
-"""Снимки экранов для хаба: assets/hub/<версия>-<экран>.webp.
+"""Снимки экранов для хаба в обеих темах: assets/hub/<версия>-<экран>.webp и <версия>-<экран>-light.webp.
 
 Запуск после `npm run preview`: python3 scripts/hub-shots.py
 Нужны playwright с Chromium (путь к своему можно дать в CHROME) и pillow. Версии и экраны берутся с самого хаба, по подписям кнопок.
@@ -30,18 +30,24 @@ site = socketserver.ThreadingTCPServer(('127.0.0.1', 0), Site)
 threading.Thread(target=site.serve_forever, daemon=True).start()
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ.get('CHROME') or None)
-    for vid, vname in versions:
-        for sid, sname in screens:
-            if only and f'{vid}-{sid}' not in only:
-                continue
-            page = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True).new_page()
-            page.goto(f'http://127.0.0.1:{site.server_address[1]}/')
-            page.get_by_role('button', name=sname, exact=True).first.tap()
-            page.get_by_role('button', name=f'{vname}: открыть «{sname}»').tap()
-            page.wait_for_timeout(3500)
-            shot = Image.open(io.BytesIO(page.screenshot())).convert('RGB').resize((640, 1385), Image.LANCZOS)
-            out = root / f'assets/hub/{vid}-{sid}.webp'
-            shot.save(out, quality=78, method=6)
-            print(out.name, out.stat().st_size // 1024, 'КБ')
-            page.context.close()
+    for vid, vname, sid, sname, theme in [(*v, *s, t) for v in versions for s in screens for t in ('', '-light')]:
+        if only and f'{vid}-{sid}{theme}' not in only:
+            continue
+        page = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True).new_page()
+        page.goto(f'http://127.0.0.1:{site.server_address[1]}/')
+        if theme:
+            # Светлую включаем там же, где её включает человек: в настройках.
+            page.get_by_role('button', name='Мой профиль', exact=True).tap()
+            page.get_by_role('button', name='Danik 1.0 Beta: открыть «Мой профиль»').tap()
+            page.get_by_role('button', name='Настройки').last.tap()
+            page.get_by_role('radio', name='Светлая').tap()
+            page.get_by_role('button', name='Другие версии').tap()
+        page.get_by_role('button', name=sname, exact=True).first.tap()
+        page.get_by_role('button', name=f'{vname}: открыть «{sname}»').tap()
+        page.wait_for_timeout(3500)
+        shot = Image.open(io.BytesIO(page.screenshot())).convert('RGB').resize((640, 1385), Image.LANCZOS)
+        out = root / f'assets/hub/{vid}-{sid}{theme}.webp'
+        shot.save(out, quality=78, method=6)
+        print(out.name, out.stat().st_size // 1024, 'КБ')
+        page.context.close()
     browser.close()

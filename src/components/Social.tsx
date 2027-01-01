@@ -6,21 +6,21 @@ import { personOf, useStore } from '@/data/store';
 import type { Thing } from '@/data/things';
 import type { IconName } from '@/icons/icons';
 import { plural } from '@/lib';
-import { c, font, inkOn, skinOf, type Skin, type Tone } from '@/theme';
+import { c, font, inkOn, lookSkin, type Skin, type Tone } from '@/theme';
+import { useLook } from '@/theme/look';
 
 import { Glass } from './Glass';
 import { Face } from './Photo';
 import { useSheets } from './Sheets';
 import { Eyes, Icon, T, Tap } from './ui';
 
-const darkSkin = skinOf('dark', c.back);
-
 /** Кто это: лицо, а у команды THINGO глаза. */
 export function Avatar({ who, size }: { who: string; size: number }) {
   const store = useStore();
+  const look = useLook();
   const face = who === 'me' ? store.me.face : personOf(who).face;
   if (face) return <Face shot={face} size={size} />;
-  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#2a2b26', alignItems: 'center', justifyContent: 'center' }}><Eyes width={Math.round(size * 0.62)} /></View>;
+  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: look.well, alignItems: 'center', justifyContent: 'center' }}><Eyes width={Math.round(size * 0.62)} /></View>;
 }
 
 /** Сердце, комментарии, закладка. Нажатое заливается, как и любой выбор в приложении. */
@@ -60,7 +60,9 @@ function React({ tone, icon, n, on, label, onPress }: { tone: Tone; icon: IconNa
 }
 
 /** Подписаться. Не лаймовая: лайм на экране уже занят плюсом внизу. */
-export function Follow({ who, skin = darkSkin }: { who: string; skin?: Skin }) {
+export function Follow({ who, skin: asked }: { who: string; /** Цвета страницы вещи или снимка. Без них по теме. */ skin?: Skin }) {
+  const look = useLook();
+  const skin = asked ?? lookSkin(look);
   const store = useStore();
   const { need } = useSheets();
   const on = store.follows.includes(who);
@@ -73,6 +75,7 @@ export function Follow({ who, skin = darkSkin }: { who: string; skin?: Skin }) {
 
 /** Строка с человеком: поиск, пустые подписки. */
 export function PersonRow({ who }: { who: string }) {
+  const look = useLook();
   const store = useStore();
   const p = personOf(who);
   const n = store.things.filter((t) => t.owner === who).length;
@@ -83,7 +86,7 @@ export function PersonRow({ who }: { who: string }) {
           {p.face && <Face shot={p.face} size={52} />}
           <View style={{ flex: 1, gap: 2 }}>
             <T style={{ fontFamily: font.medium, fontSize: 17, lineHeight: 22 }}>{p.name}</T>
-            <T kind="note" color={c.quiet} lines={1}>{n ? `${n} ${plural(n, 'вещь', 'вещи', 'вещей')}` : 'Вещей пока нет'}</T>
+            <T kind="note" color={look.quiet} lines={1}>{n ? `${n} ${plural(n, 'вещь', 'вещи', 'вещей')}` : 'Вещей пока нет'}</T>
           </View>
         </Tap>
       </View>

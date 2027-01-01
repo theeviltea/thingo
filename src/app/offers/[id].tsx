@@ -11,10 +11,12 @@ import { Dock, DockText, Eyes, Icon, Lime, Pill, Round, Seam, Soft } from '@/com
 import { ownerOf, useStore } from '@/data/store';
 import { cover, told } from '@/data/things';
 import { buzz, tales } from '@/lib';
-import { c, ease, SLOW } from '@/theme';
+import { ease, inkOn, overPhoto, SLOW } from '@/theme';
+import { useLook } from '@/theme/look';
 
 /** Хозяин листает предложения: влево мимо, вправо давай. */
 export default function Offers() {
+  const look = useLook();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { w, h, top } = useFrame();
   const store = useStore();
@@ -65,13 +67,14 @@ export default function Offers() {
   const half = Math.round(h / 2);
   const after = offers.find((d) => d.id !== now.id);
   const next = after && store.things.find((t) => t.id === after.theirs);
-  const tone = deal ? 'mid' : cur.tone;
+  const tone = deal || look.light ? look.tone : cur.tone;
+  const over = overPhoto(look, cur.tone);
   const who = ownerOf(cur);
   const sh = deal ? half : h;
   const box = deal ? { left: 0, top: half, width: w, height: h - half, borderRadius: 0 } : { left: 12, top, width: 88, height: 116, borderRadius: 26 };
 
   return (
-    <View style={{ width: w, height: h, backgroundColor: c.back, overflow: 'hidden' }}>
+    <View style={{ width: w, height: h, backgroundColor: look.back, overflow: 'hidden' }}>
       {next && !deal && <View style={{ position: 'absolute', width: w, height: h }}><ThingCard thing={next} w={w} h={h} mode="full" /></View>}
       <GestureDetector gesture={pan} touchAction="pan-y">
         <Animated.View key={cur.id} style={[{ position: 'absolute', left: 0, top: 0, width: w, height: h }, slide]}>
@@ -88,10 +91,10 @@ export default function Offers() {
 
       {deal ? (
         <>
-          <Round tone={cur.tone === 'light' ? 'light' : 'mid'} label="К вещи" onPress={() => (router.canGoBack() ? router.back() : router.replace('/me'))}><Icon name="back" color={cur.tone === 'light' ? c.ink : c.paper} /></Round>
-          <Seam y={half} size={104}><Eyes wow width={62} /></Seam>
-          <Dock tone="mid">
-            <DockText tone="mid" title="По рукам!" note={'Договоритесь, где встретиться'} />
+          <Round tone={over} label="К вещи" onPress={() => (router.canGoBack() ? router.back() : router.replace('/me'))}><Icon name="back" color={inkOn(over)} /></Round>
+          <Seam y={half} size={104}><Eyes light={false} wow width={62} /></Seam>
+          <Dock>
+            <DockText title="По рукам!" note={'Договоритесь, где встретиться'} />
             <Lime text="В чат" onPress={() => router.replace({ pathname: '/chat/[who]', params: { who: now.who } })} />
           </Dock>
         </>

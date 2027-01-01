@@ -11,7 +11,7 @@ import { catIcon, isCaption, tasteText, type Col, type Wish } from './data';
 import { toTab } from './go';
 import { Avatar, Gallery, Pic, tall } from './Pic';
 import { useB } from './state';
-import { b, face, GAP, PAD, r } from './theme';
+import { face, GAP, PAD, r, usePaint } from './theme';
 import { Btn, Ico, Icon, T, Tap } from './ui';
 
 export const toThing = (id: string) => () => router.push({ pathname: '/b/t/[id]', params: { id } });
@@ -23,7 +23,10 @@ export const thingsN = (n: number) => `${n} ${plural(n, 'вещь', 'вещи', 
 export const nameOf = (who: string, me?: string) => (who === 'me' ? me || 'Ты' : personOf(who).name);
 
 /** Тип карточки словом: что откроется, понятно до нажатия. */
-const Tag = ({ text, color = b.quiet }: { text: string; color?: string }) => <T kind="tag" color={color}>{text}</T>;
+const Tag = ({ text, color }: { text: string; color?: string }) => {
+  const b = usePaint();
+  return <T kind="tag" color={color ?? b.quiet}>{text}</T>;
+};
 
 /** Сердце, комментарии, сохранить, поделиться. Без подложек. */
 export function Actions({ t }: { t: Thing }) {
@@ -48,6 +51,7 @@ export function Actions({ t }: { t: Thing }) {
 
 /** Автор: лицо, имя, категория и время. */
 export function Author({ t, right }: { t: Thing; right?: ReactNode }) {
+  const b = usePaint();
   const { me } = useStore();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -64,6 +68,7 @@ const nth = (n: number) => `${n}-я история этой вещи`;
 
 /** Публикация в ленте. Фото отдельно, слова под ним на плотном фоне. */
 export function Post({ t, flat }: { t: Thing; /** Для показа состояний: без меню. */ flat?: boolean }) {
+  const b = usePaint();
   const { w } = useFrame();
   const store = useStore();
   const { colOf, open } = useB();
@@ -99,11 +104,13 @@ export function Post({ t, flat }: { t: Thing; /** Для показа состо
 }
 
 export function Link({ icon, text, onPress }: { icon: Parameters<typeof Icon>[0]['name']; text: string; onPress: () => void }) {
+  const b = usePaint();
   return <Tap role="link" label={text} onPress={onPress} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7, maxWidth: '100%' }}><Icon name={icon} size={18} color={b.quiet} /><T kind="small" color={b.soft} lines={1} style={{ fontFamily: face.medium, flexShrink: 1 }}>{text}</T></Tap>;
 }
 
 /** Подборка в ленте: один большой снимок и два поменьше. */
 export function ColPost({ c }: { c: Col }) {
+  const b = usePaint();
   const { w } = useFrame();
   return (
     <View style={{ paddingHorizontal: PAD, paddingVertical: 18 }}>
@@ -122,6 +129,7 @@ export function ColPost({ c }: { c: Col }) {
 
 /** Снимки коллекции в один прямоугольник: сколько есть, столько и показываем. */
 export function Trio({ c, h, style }: { c: Col; h?: number; style?: object }) {
+  const b = usePaint();
   const { things } = useStore();
   const shots = c.things.flatMap((id) => things.find((t) => t.id === id) ?? []).map(cover).slice(0, 3);
   if (!shots.length) return <View style={[{ height: h, backgroundColor: b.high, alignItems: 'center', justifyContent: 'center' }, style]}><Icon name="stack" size={28} color={b.quiet} /></View>;
@@ -139,6 +147,7 @@ type Cell = { w: number; grow?: boolean };
 const block = (grow?: boolean) => ({ flexGrow: grow ? 1 : 0, borderRadius: r.m, overflow: 'hidden' as const });
 
 export function ThingCell({ t, w, grow, owner = true }: Cell & { t: Thing; owner?: boolean }) {
+  const b = usePaint();
   const shot = cover(t);
   return (
     <Tap label={`Вещь: ${t.name}`} onPress={toThing(t.id)} style={[block(grow), { backgroundColor: b.up }]}>
@@ -153,19 +162,21 @@ export function ThingCell({ t, w, grow, owner = true }: Cell & { t: Thing; owner
 
 /** История это бумага: заголовок крупно, чернилами. */
 export function StoryCell({ t, s, w, grow }: Cell & { t: Thing; s: Story }) {
+  const b = usePaint();
   return (
     <Tap label={`История: ${s.title}`} onPress={() => router.push({ pathname: '/b/t/[id]', params: { id: t.id, s: s.id } })} style={[block(grow), { width: w, backgroundColor: b.paper, padding: 14, gap: 10, justifyContent: 'space-between' }]}>
       <View style={{ gap: 8 }}>
         <Tag text="История" color={b.paperQuiet} />
-        <T kind="sub" color={b.dark} style={{ fontFamily: face.black, fontSize: w > 200 ? 21 : 18, lineHeight: w > 200 ? 25 : 22 }}>{s.title}</T>
+        <T kind="sub" color={b.onInk} style={{ fontFamily: face.black, fontSize: w > 200 ? 21 : 18, lineHeight: w > 200 ? 25 : 22 }}>{s.title}</T>
         {!!s.text && <T kind="small" color={b.paperQuiet} lines={grow ? 8 : 4}>{s.text}</T>}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Pic shot={cover(t)} still radius={r.s} style={{ width: 32, height: 32 }} /><T kind="small" color={b.dark} lines={2} style={{ flex: 1, fontFamily: face.medium }}>{t.name}, {s.when?.match(/\d{4}/)?.[0] ?? s.year}</T></View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Pic shot={cover(t)} still radius={r.s} style={{ width: 32, height: 32 }} /><T kind="small" color={b.onInk} lines={2} style={{ flex: 1, fontFamily: face.medium }}>{t.name}, {s.when?.match(/\d{4}/)?.[0] ?? s.year}</T></View>
     </Tap>
   );
 }
 
 export function ColCell({ c, w, grow, owner = true }: Cell & { c: Col; owner?: boolean }) {
+  const b = usePaint();
   return (
     <Tap label={`Коллекция: ${c.name}`} onPress={toCol(c.id)} style={[block(grow), { backgroundColor: b.up, width: w }]}>
       <Trio c={c} style={{ minHeight: Math.round(w * 0.72), flexGrow: 1 }} />
@@ -175,6 +186,7 @@ export function ColCell({ c, w, grow, owner = true }: Cell & { c: Col; owner?: b
 }
 
 export function PersonCell({ who, w, grow }: Cell & { who: string }) {
+  const b = usePaint();
   const { things } = useStore();
   const { taste } = useB();
   const p = personOf(who);
@@ -190,9 +202,10 @@ export function PersonCell({ who, w, grow }: Cell & { who: string }) {
 }
 
 export function CatCell({ cat, n, w, grow }: Cell & { cat: Cat; n: number }) {
+  const b = usePaint();
   return (
     <Tap label={`Категория: ${cats[cat]}`} onPress={toCat(cat)} style={[block(grow), { width: w, backgroundColor: b.high, padding: 14, gap: 18, justifyContent: 'space-between' }]}>
-      <Icon name={catIcon(cat)} size={34} color={b.lime} />
+      <Icon name={catIcon(cat)} size={34} color={b.hot} />
       <View><Tag text="Категория" /><T kind="head" style={{ fontFamily: face.black }}>{cats[cat]}</T><T kind="small" color={b.quiet}>{thingsN(n)}</T></View>
     </Tap>
   );
@@ -252,6 +265,7 @@ export function FollowBtn({ who, grow }: { who: string; grow?: boolean }) {
 }
 
 export function PersonLine({ who, note, right }: { who: string; note?: string; right?: ReactNode }) {
+  const b = usePaint();
   const { things } = useStore();
   const n = things.filter((t) => t.owner === who && !t.secret).length;
   const p = personOf(who);
@@ -268,6 +282,7 @@ export function PersonLine({ who, note, right }: { who: string; note?: string; r
 
 /** История строкой: снимок, заголовок, вещь и дата. */
 export function StoryLine({ t, s, last }: { t: Thing; s: Story; last?: boolean }) {
+  const b = usePaint();
   const shot = s.shots[0] ?? cover(t);
   return (
     <Tap label={`История: ${s.title}`} onPress={() => router.push({ pathname: '/b/t/[id]', params: { id: t.id, s: s.id } })} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 12, marginHorizontal: PAD, borderBottomWidth: last ? 0 : 1, borderColor: b.line }}>
@@ -279,6 +294,7 @@ export function StoryLine({ t, s, last }: { t: Thing; s: Story; last?: boolean }
 
 /** Ряд вещей поменьше: «Ещё у Даника», «Тебе близка техника». */
 export function MiniRow({ list, size = 132, owner = true }: { list: Thing[]; size?: number; owner?: boolean }) {
+  const b = usePaint();
   return (
     <View style={{ flexDirection: 'row', gap: GAP }}>
       {list.map((t) => (
@@ -293,6 +309,7 @@ export function MiniRow({ list, size = 132, owner = true }: { list: Thing[]; siz
 
 /** «Ищу»: словами, без чужих фото. */
 export function WishLine({ x, own, onPress, last }: { x: Wish; own?: boolean; onPress: () => void; last?: boolean }) {
+  const b = usePaint();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 68, paddingVertical: 10, marginHorizontal: PAD, borderBottomWidth: last ? 0 : 1, borderColor: b.line }}>
       <View style={{ width: 44, height: 44, borderRadius: r.m, backgroundColor: b.up, alignItems: 'center', justifyContent: 'center' }}><Icon name={catIcon(x.cat)} size={24} /></View>

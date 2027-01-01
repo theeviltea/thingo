@@ -2,15 +2,16 @@ import { View } from 'react-native';
 
 import { personOf, useStore } from '@/data/store';
 import type { Comment } from '@/data/things';
-import { c, font, skinOf, type Skin } from '@/theme';
+import { font, lookSkin, type Skin } from '@/theme';
+import { useLook } from '@/theme/look';
 
 import { Face } from './Photo';
 import { T } from './ui';
 
-const darkSkin = skinOf('dark', c.back);
-
-export function CommentRow({ c: m, owner, skin = darkSkin }: { c: Comment; owner: string; skin?: Skin }) {
+export function CommentRow({ c: m, owner, skin: asked }: { c: Comment; owner: string; skin?: Skin }) {
   const store = useStore();
+  const look = useLook();
+  const skin = asked ?? lookSkin(look);
   const p = personOf(m.by);
   const face = m.by === 'me' ? store.me.face : p.face;
   return (

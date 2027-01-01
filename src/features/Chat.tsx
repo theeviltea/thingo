@@ -15,14 +15,14 @@ import { personOf, useStore, type Msg } from '@/data/store';
 import { cover, people, type Shot, type Thing } from '@/data/things';
 import { buzz, clock, copyText, dayOf, manyFromGallery } from '@/lib';
 import { c, font } from '@/theme';
+import { useLook } from '@/theme/look';
 
 import { useChatMenu } from './Chats';
 import { DealCard } from './Deal';
 
-const HIS = '#262722';
-
 /** Переписка. Вещь, с которой начали, приложена к первому сообщению, обмен живёт здесь же карточкой. */
 export function Chat({ who, about }: { who: string; about?: string }) {
+  const look = useLook();
   const { w, h, top, bottom } = useFrame();
   const store = useStore();
   const still = useReducedMotion();
@@ -86,13 +86,13 @@ export function Chat({ who, about }: { who: string; about?: string }) {
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/chats'));
 
   return (
-    <View style={{ width: w, height: h, backgroundColor: c.back, overflow: 'hidden' }}>
-      {back && <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: h * 0.5 }}><Haze shot={cover(back)} /><Fade color={c.back} to="bottom" stops={[[0.3, 0], [1, 96]]} style={{ top: 0, bottom: 0 }} /></View>}
+    <View style={{ width: w, height: h, backgroundColor: look.back, overflow: 'hidden' }}>
+      {back && <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: h * 0.5 }}><Haze shot={cover(back)} /><Fade color={look.back} to="bottom" stops={[[0.3, 0], [1, 96]]} style={{ top: 0, bottom: 0 }} /></View>}
       <ScrollView ref={list} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })} contentContainerStyle={{ minHeight: h, justifyContent: 'flex-end', gap: 4, paddingHorizontal: 12, paddingTop: top + 84, paddingBottom: (keys ? keys + 10 : bottom) + low + (hints ? 66 : 14) }}>
         {!all.length && (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
             <Avatar who={who} size={92} />
-            <T color={c.quiet} style={{ textAlign: 'center', fontSize: 16, lineHeight: 23 }}>{who === 'thingo' ? 'Мы всё читаем' : `Начни с вещи ${p.of}`}</T>
+            <T color={look.quiet} style={{ textAlign: 'center', fontSize: 16, lineHeight: 23 }}>{who === 'thingo' ? 'Мы всё читаем' : `Начни с вещи ${p.of}`}</T>
           </View>
         )}
         {all.map((m, k) => {
@@ -104,17 +104,17 @@ export function Chat({ who, about }: { who: string; about?: string }) {
           const tail = !next || next.by !== m.by || next.sys || next.at - m.at > 600000 || dayOf(next.at) !== day;
           return (
             <View key={m.id} style={{ gap: 4, paddingTop: !fresh && prev && (prev.by !== m.by || m.at - prev.at > 600000) ? 8 : 0 }}>
-              {fresh && <T kind="note" color={c.quiet} style={{ textAlign: 'center', fontFamily: font.medium, paddingTop: k ? 18 : 0, paddingBottom: 8 }}>{day}</T>}
+              {fresh && <T kind="note" color={look.quiet} style={{ textAlign: 'center', fontFamily: font.medium, paddingTop: k ? 18 : 0, paddingBottom: 8 }}>{day}</T>}
               {m.id === since && <NewLine />}
               {m.sys ? (
-                <View style={{ alignItems: 'center', paddingVertical: 10 }}><View style={{ maxWidth: 280, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: 'rgba(255,255,255,.08)' }}><T kind="note" color="#e4e3dd" style={{ textAlign: 'center' }}>{m.text}</T></View></View>
+                <View style={{ alignItems: 'center', paddingVertical: 10 }}><View style={{ maxWidth: 280, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: look.faint }}><T kind="note" color={look.soft} style={{ textAlign: 'center' }}>{m.text}</T></View></View>
               ) : (
                 <Animated.View entering={FadeInDown.duration(still ? 0 : 200)} style={{ alignSelf: m.by === 'me' ? 'flex-end' : 'flex-start', maxWidth: '84%', gap: 4, alignItems: m.by === 'me' ? 'flex-end' : 'flex-start' }}>
                   <Message m={m} thing={named(m.thing)} quoted={all.find((x) => x.id === m.re)} who={who} deal={store.deals.find((d) => d.id === m.deal)} onHold={() => hold(m)} />
                   {tail && (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8 }}>
-                      <T kind="note" color={c.quiet}>{clock(m.at)}</T>
-                      {m.by === 'me' && <Icon name={all.slice(k).some((x) => x.by === who) || entered - m.at > 3600000 ? 'ticks' : 'tick'} size={16} color={c.quiet} />}
+                      <T kind="note" color={look.quiet}>{clock(m.at)}</T>
+                      {m.by === 'me' && <Icon name={all.slice(k).some((x) => x.by === who) || entered - m.at > 3600000 ? 'ticks' : 'tick'} size={16} color={look.quiet} />}
                     </View>
                   )}
                 </Animated.View>
@@ -125,33 +125,33 @@ export function Chat({ who, about }: { who: string; about?: string }) {
         {busy && <Typing name={p.name} />}
       </ScrollView>
 
-      <Fade color={c.back} to="bottom" stops={[[0.94, 0], [0.8, 52], [0, 100]]} style={{ top: 0, height: top + 92, zIndex: 3 }} />
-      <Round tone="mid" label="Назад" onPress={leave}><Icon name="back" /></Round>
+      <Fade color={look.back} to="bottom" stops={[[0.94, 0], [0.8, 52], [0, 100]]} style={{ top: 0, height: top + 92, zIndex: 3 }} />
+      <Round label="Назад" onPress={leave}><Icon name="back" /></Round>
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 68, right: 68, top, zIndex: 4, alignItems: 'center' }}>
         <Tap label={who === 'thingo' ? 'Команда THINGO' : `Профиль ${p.of}`} disabled={who === 'thingo'} onPress={() => router.push({ pathname: '/u/[who]', params: { who } })}>
-          <Glass tone="mid" radius={24} style={{ height: 48, paddingLeft: 6, paddingRight: 18, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Glass tone={look.tone} radius={24} style={{ height: 48, paddingLeft: 6, paddingRight: 18, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar who={who} size={36} />
             <View>
               <T lines={1} style={{ fontFamily: font.medium, fontSize: 16, lineHeight: 19 }}>{p.name}</T>
-              {(busy || who === 'thingo' || chat?.muted) && <T kind="note" color={c.quiet} style={{ lineHeight: 15 }}>{busy ? 'печатает' : who === 'thingo' ? 'команда' : 'без звука'}</T>}
+              {(busy || who === 'thingo' || chat?.muted) && <T kind="note" color={look.quiet} style={{ lineHeight: 15 }}>{busy ? 'печатает' : who === 'thingo' ? 'команда' : 'без звука'}</T>}
             </View>
           </Glass>
         </Tap>
       </View>
-      {(chat || banned) && <Round tone="mid" side="right" label="Ещё" onPress={() => more(who, leave)}><Icon name="more" /></Round>}
+      {(chat || banned) && <Round side="right" label="Ещё" onPress={() => more(who, leave)}><Icon name="more" /></Round>}
 
       {banned ? (
-        <Dock tone="mid">
-          <DockText tone="mid" title={`${p.name} в чёрном списке`} note="Писать друг другу нельзя" />
-          <Soft tone="mid" text="Вернуть" label="Разблокировать" onPress={() => store.block(who)} />
+        <Dock>
+          <DockText title={`${p.name} в чёрном списке`} note="Писать друг другу нельзя" />
+          <Soft text="Вернуть" label="Разблокировать" onPress={() => store.block(who)} />
         </Dock>
       ) : chat?.request ? (
-        <Dock tone="mid" column onTall={setLow}>
-          <DockText tone="mid" title={`Ответить ${p.she ? 'ей' : 'ему'}?`} note="Примешь, и переписка ляжет в общий список" />
+        <Dock column onTall={setLow}>
+          <DockText title={`Ответить ${p.she ? 'ей' : 'ему'}?`} note="Примешь, и переписка ляжет в общий список" />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <View style={{ flex: 1 }}><Big text="Принять" main onPress={() => { store.accept(who); store.say('Теперь можно говорить'); }} /></View>
             <View style={{ flex: 1 }}><Big text="Удалить" onPress={() => { leave(); store.dropChat(who); store.say('Удалено'); }} /></View>
-            <Soft tone="mid" icon="block" label="Заблокировать" onPress={() => { leave(); store.block(who); store.say('Больше не побеспокоит'); }} />
+            <Soft icon="block" label="Заблокировать" onPress={() => { leave(); store.block(who); store.say('Больше не побеспокоит'); }} />
           </View>
         </Dock>
       ) : (
@@ -163,22 +163,22 @@ export function Chat({ who, about }: { who: string; about?: string }) {
               </ScrollView>
             </Animated.View>
           )}
-          <Dock tone="mid" column onTall={setLow}>
+          <Dock column onTall={setLow}>
             {thing && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 4 }}>
                 <Cover shot={cover(thing)} w={60} h={72} radius={16} alt={thing.name} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <T kind="note" color={c.quiet}>Про вещь</T>
+                  <T kind="note" color={look.quiet}>Про вещь</T>
                   <T lines={2} style={{ fontFamily: font.medium, fontSize: 16, lineHeight: 21 }}>{thing.name}</T>
                 </View>
               </View>
             )}
             {re && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 8 }}>
-                <View style={{ width: 2, alignSelf: 'stretch', borderRadius: 1, backgroundColor: c.paper }} />
+                <View style={{ width: 2, alignSelf: 'stretch', borderRadius: 1, backgroundColor: look.ink }} />
                 <View style={{ flex: 1, gap: 1 }}>
                   <T kind="note" style={{ fontFamily: font.medium }}>{re.by === 'me' ? 'Ты' : p.name}</T>
-                  <T kind="note" lines={1} color={c.quiet}>{re.text || 'Вложение'}</T>
+                  <T kind="note" lines={1} color={look.quiet}>{re.text || 'Вложение'}</T>
                 </View>
                 <Tap label="Не отвечать на это" onPress={() => setRe(undefined)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={20} /></Tap>
               </View>
@@ -196,26 +196,28 @@ export function Chat({ who, about }: { who: string; about?: string }) {
 }
 
 function Big({ text, main, onPress }: { text: string; main?: boolean; onPress: () => void }) {
-  return <Tap label={text} onPress={onPress} style={{ height: 52, borderRadius: 26, backgroundColor: main ? c.paper : 'rgba(255,255,255,.16)', alignItems: 'center', justifyContent: 'center' }}><T kind="button" color={main ? c.ink : c.paper}>{text}</T></Tap>;
+  const look = useLook();
+  return <Tap label={text} onPress={onPress} style={{ height: 52, borderRadius: 26, backgroundColor: main ? look.ink : look.light ? look.press : 'rgba(255,255,255,.16)', alignItems: 'center', justifyContent: 'center' }}><T kind="button" color={main ? look.onInk : look.ink}>{text}</T></Tap>;
 }
 
 /** Одно сообщение: вложения сверху, слова под ними. */
 function Message({ m, thing, quoted, who, deal, onHold }: { m: Msg; thing?: Thing; quoted?: Msg; who: string; deal?: Parameters<typeof DealCard>[0]['deal']; onHold: () => void }) {
+  const look = useLook();
   const mine = m.by === 'me';
-  const ink = mine ? c.ink : c.paper;
+  const ink = mine ? look.onInk : look.ink;
   return (
     <>
       {deal && <DealCard deal={deal} />}
       {thing && <Attached thing={thing} />}
       {m.shots && <Shots shots={m.shots} onHold={onHold} />}
       {!!m.text && (
-        <Pressable aria-label={`${mine ? 'Ты' : personOf(who).name}: ${m.text}`} delayLongPress={350} onLongPress={onHold} style={{ borderRadius: 22, paddingHorizontal: 16, paddingVertical: 11, gap: 6, backgroundColor: mine ? c.paper : HIS }}>
+        <Pressable aria-label={`${mine ? 'Ты' : personOf(who).name}: ${m.text}`} delayLongPress={350} onLongPress={onHold} style={{ borderRadius: 22, paddingHorizontal: 16, paddingVertical: 11, gap: 6, backgroundColor: mine ? look.ink : look.bubble }}>
           {quoted && (
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <View style={{ width: 2, borderRadius: 1, backgroundColor: ink, opacity: 0.5 }} />
               <View style={{ flexShrink: 1 }}>
                 <T kind="note" color={ink} style={{ fontFamily: font.medium }}>{quoted.by === 'me' ? 'Ты' : personOf(who).name}</T>
-                <T kind="note" lines={1} color={mine ? '#625d53' : c.quiet}>{quoted.text || 'Вложение'}</T>
+                <T kind="note" lines={1} color={mine ? look.onInkQuiet : look.quiet}>{quoted.text || 'Вложение'}</T>
               </View>
             </View>
           )}
@@ -247,21 +249,23 @@ function Attached({ thing }: { thing: Thing }) {
 }
 
 function NewLine() {
+  const look = useLook();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8, paddingVertical: 10 }}>
-      <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,.14)' }} />
-      <T kind="note" color={c.quiet} style={{ fontFamily: font.medium }}>Новые</T>
-      <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,.14)' }} />
+      <View style={{ flex: 1, height: 1, backgroundColor: look.line }} />
+      <T kind="note" color={look.quiet} style={{ fontFamily: font.medium }}>Новые</T>
+      <View style={{ flex: 1, height: 1, backgroundColor: look.line }} />
     </View>
   );
 }
 
 /** Три точки, пока с той стороны пишут. */
 function Typing({ name }: { name: string }) {
+  const look = useLook();
   const still = useReducedMotion();
   return (
-    <View role="status" aria-label={`${name} печатает`} style={{ alignSelf: 'flex-start', marginTop: 8, height: 44, borderRadius: 22, paddingHorizontal: 18, backgroundColor: HIS, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-      {[0, 1, 2].map((k) => <Animated.View key={k} style={[{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.quiet }, !still && { animationName: { from: { opacity: 0.3 }, '50%': { opacity: 1 }, to: { opacity: 0.3 } }, animationDuration: 1000, animationDelay: k * 160, animationIterationCount: 'infinite' }]} />)}
+    <View role="status" aria-label={`${name} печатает`} style={{ alignSelf: 'flex-start', marginTop: 8, height: 44, borderRadius: 22, paddingHorizontal: 18, backgroundColor: look.bubble, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+      {[0, 1, 2].map((k) => <Animated.View key={k} style={[{ width: 7, height: 7, borderRadius: 4, backgroundColor: look.quiet }, !still && { animationName: { from: { opacity: 0.3 }, '50%': { opacity: 1 }, to: { opacity: 0.3 } }, animationDuration: 1000, animationDelay: k * 160, animationIterationCount: 'infinite' }]} />)}
     </View>
   );
 }

@@ -16,7 +16,8 @@ import { ageOf, find, findPeople, themesIn } from '@/data/search';
 import { ownerOf, useStore } from '@/data/store';
 import { cover, lead, people, themes, type Cat, type Theme, type Thing } from '@/data/things';
 import { plural, sharePerson, shareThing } from '@/lib';
-import { c, ease, font, inkOn, skinOf, SLOW } from '@/theme';
+import { c, ease, font, inkOn, lookSkin, overPhoto, SLOW, type Look } from '@/theme';
+import { useLook } from '@/theme/look';
 
 import { Post, useThingMenu } from './Post';
 import { Next } from './Around';
@@ -42,12 +43,12 @@ type Slot = { key: string; ratio: number; thing?: Thing; theme?: Theme };
 /** Темы стоят прямо в стене, после второй, четвёртой и седьмой вещи. */
 const inWall: Theme[] = ['mend', 'kin', 'open'];
 const after = [1, 3, 6];
-const paint: Record<Theme, { bg: string; ink: string; quiet: string }> = {
+const paint = (look: Look): Record<Theme, { bg: string; ink: string; quiet: string }> => ({
   mend: { bg: '#fcefe0', ink: c.ink, quiet: '#625d53' },
-  kin: { bg: c.cell, ink: c.paper, quiet: c.quiet },
+  kin: { bg: look.cell, ink: look.ink, quiet: look.quiet },
   winters: { bg: '#fcefe0', ink: c.ink, quiet: '#625d53' },
-  open: { bg: c.paper, ink: c.ink, quiet: '#625d53' },
-};
+  open: { bg: look.ink, ink: look.onInk, quiet: look.onInkQuiet },
+});
 
 function slotsOf(list: Thing[], withThemes: boolean): Slot[] {
   const live = withThemes ? inWall.filter((id) => themesIn(list).some((x) => x.id === id)) : [];
@@ -90,6 +91,7 @@ function gridPlan(n: number, w: number): Plan {
 type Feed = 'all' | 'mine';
 
 export function Wall({ kind, openId, from, swap, who = '', cat }: { kind: Kind; openId?: string; from?: string; /** Открыть вещь сразу на обмене. */ swap?: boolean; who?: string; /** Открыть обзор сразу на категории. */ cat?: Cat }) {
+  const look = useLook();
   const { w, h, top } = useFrame();
   const store = useStore();
   const { things, mine, others, follows } = store;
@@ -183,7 +185,7 @@ export function Wall({ kind, openId, from, swap, who = '', cat }: { kind: Kind; 
   const shot = cur && (lead(cur).shots[at] ?? cover(cur));
   const tone = shot?.tone ?? cur?.tone ?? 'mid';
   // Страница едет под кругами: светлое стекло на тёмной вещи терялось бы на светлых снимках.
-  const high = tone === 'dark' ? 'mid' : tone;
+  const high = overPhoto(look, tone);
   const ink = inkOn(high);
   const swappable = !!cur && !own && (!!cur.open || !!store.bidOn(cur.id));
   const fresh = store.news.filter((n) => n.fresh).length;
@@ -192,7 +194,7 @@ export function Wall({ kind, openId, from, swap, who = '', cat }: { kind: Kind; 
   const empty = kind === 'home' && feed === 'mine' && !list.length;
 
   return (
-    <View style={{ width: w, height: h, backgroundColor: c.back, overflow: 'hidden' }}>
+    <View style={{ width: w, height: h, backgroundColor: look.back, overflow: 'hidden' }}>
       <ScrollView
         ref={page}
         showsVerticalScrollIndicator={false}
@@ -231,20 +233,20 @@ export function Wall({ kind, openId, from, swap, who = '', cat }: { kind: Kind; 
         })}
         {gridOn && plus > 0 && (
           <View style={{ position: 'absolute', ...wall.rects[list.length], top: wall.rects[list.length].top + pad }}>
-            <Tap fill label="Новая вещь" onPress={() => router.push('/add')} style={{ borderRadius: round, backgroundColor: c.cell, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Tap fill label="Новая вещь" onPress={() => router.push('/add')} style={{ borderRadius: round, backgroundColor: look.cell, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
               <Icon name="add" size={30} />
               {!list.length && <T style={{ fontFamily: font.medium }}>Добавить первую вещь</T>}
             </Tap>
           </View>
         )}
         {gridOn && gone.length > 0 && (
-          <View style={{ position: 'absolute', left: 0, right: 0, top: pad + wall.end + 26 }}><Next title="Уехали к другим" things={gone} skin={skinOf('dark', c.back)} owners /></View>
+          <View style={{ position: 'absolute', left: 0, right: 0, top: pad + wall.end + 26 }}><Next title="Уехали к другим" things={gone} skin={lookSkin(look)} owners /></View>
         )}
         {empty && (
           <View style={{ position: 'absolute', left: 0, right: 0, top: top + 84, gap: 22 }}>
             <View style={{ gap: 6, paddingHorizontal: 40 }}>
               <T kind="title" head style={{ textAlign: 'center', fontSize: 22, lineHeight: 27 }}>Здесь будут вещи твоих людей</T>
-              <T color={c.quiet} style={{ textAlign: 'center' }}>Подпишись на того, чьи истории хочется дочитать</T>
+              <T color={look.quiet} style={{ textAlign: 'center' }}>Подпишись на того, чьи истории хочется дочитать</T>
             </View>
             <View>{store.folk.filter((id) => others.some((t) => t.owner === id)).map((id) => <PersonRow key={id} who={id} />)}</View>
           </View>
@@ -253,7 +255,7 @@ export function Wall({ kind, openId, from, swap, who = '', cat }: { kind: Kind; 
         {kind !== 'person' && !empty && (kind === 'home' || pure || (!list.length && !folk.length)) && (
           <View style={{ position: 'absolute', left: 40, right: 40, top: list.length ? wall.end + pad + 30 : pad + 90, gap: 6 }}>
             <T kind="title" style={{ textAlign: 'center', fontSize: 22, lineHeight: 27 }}>{list.length ? 'Пока всё' : 'Такого пока нет'}</T>
-            <T color={c.quiet} style={{ textAlign: 'center' }}>{!list.length ? 'Попробуй слово короче' : kind === 'home' ? 'Остальное в «Обзоре»' : 'А что есть у тебя?'}</T>
+            <T color={look.quiet} style={{ textAlign: 'center' }}>{!list.length ? 'Попробуй слово короче' : kind === 'home' ? 'Остальное в «Обзоре»' : 'А что есть у тебя?'}</T>
           </View>
         )}
       </ScrollView>
@@ -281,25 +283,25 @@ export function Wall({ kind, openId, from, swap, who = '', cat }: { kind: Kind; 
 
       {view === 'wall' && kind === 'home' && (
         <>
-          <Round tone="mid" label="THINGO" onPress={up}><Eyes /></Round>
+          <Round label="THINGO" onPress={up}><Eyes /></Round>
           <View style={{ position: 'absolute', left: 68, top, zIndex: 5 }}><Segment items={[{ id: 'all', text: 'Для тебя' }, { id: 'mine', text: 'Подписки' }]} on={feed} onPick={(k) => { setFeed(k); page.current?.scrollTo({ y: 0, animated: false }); }} width={w - 136} /></View>
-          <Round tone="mid" side="right" label={fresh ? `Новости, ${fresh}` : 'Новости'} onPress={() => need('Здесь видно, кто оценил и что спросил', () => router.push('/news'))}><Icon name="bell" size={22} /></Round>
+          <Round side="right" label={fresh ? `Новости, ${fresh}` : 'Новости'} onPress={() => need('Здесь видно, кто оценил и что спросил', () => router.push('/news'))}><Icon name="bell" size={22} /></Round>
           {fresh > 0 && <Count key={fresh} n={fresh} style={{ position: 'absolute', right: 8, top: top - 6, zIndex: 6 }} />}
         </>
       )}
       {view === 'wall' && kind === 'explore' && (
         <>
-          <Round tone="mid" label="Наверх" onPress={up}><Eyes seek /></Round>
+          <Round label="Наверх" onPress={up}><Eyes seek /></Round>
           <Search things={pool} query={query} onQuery={ask} />
         </>
       )}
       {view === 'wall' && kind === 'person' && (
         <>
-          {!self && <Round tone="mid" label="Назад" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/feed'))}><Icon name="back" /></Round>}
-          {self && <Round tone="mid" label="На главную" onPress={() => router.navigate('/feed')}><Eyes /></Round>}
+          {!self && <Round label="Назад" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/feed'))}><Icon name="back" /></Round>}
+          {self && <Round label="На главную" onPress={() => router.navigate('/feed')}><Eyes /></Round>}
           {self
-            ? <Round tone="mid" side="right" label="Настройки" onPress={() => router.push('/settings')}><Icon name="gear" /></Round>
-            : <Round tone="mid" side="right" label="Поделиться профилем" onPress={share}><Icon name="share" size={22} /></Round>}
+            ? <Round side="right" label="Настройки" onPress={() => router.push('/settings')}><Icon name="gear" /></Round>
+            : <Round side="right" label="Поделиться профилем" onPress={share}><Icon name="share" size={22} /></Round>}
         </>
       )}
 
@@ -313,7 +315,7 @@ export function Wall({ kind, openId, from, swap, who = '', cat }: { kind: Kind; 
         </Animated.View>
       )}
 
-      {view !== 'trade' && <Nav tone={view === 'open' && cur?.tone === 'light' ? 'light' : 'mid'} here={here} onTop={openId ? undefined : () => (view === 'open' ? close() : up())} />}
+      {view !== 'trade' && <Nav tone={view === 'open' && cur?.tone === 'light' ? 'light' : undefined} here={here} onTop={openId ? undefined : () => (view === 'open' ? close() : up())} />}
       {view === 'trade' && cur && <Trade thing={cur} half={half} onClose={() => setView('open')} />}
     </View>
   );
@@ -353,7 +355,8 @@ function Label({ thing, small, owner }: { thing: Thing; small: boolean; owner: b
 
 /** Тема в ленте: слова вместо фото, внизу видно, что внутри. */
 function Topic({ id, things, onPress }: { id: Theme; things: Thing[]; onPress: () => void }) {
-  const p = paint[id];
+  const look = useLook();
+  const p = paint(look)[id];
   return (
     <Tap fill label={`Тема: ${themes[id]}, ${things.length}`} onPress={onPress} style={{ borderRadius: 22, backgroundColor: p.bg, padding: 14, justifyContent: 'space-between' }}>
       <T color={p.ink} style={{ fontFamily: font.semi, fontSize: 21, lineHeight: 25, letterSpacing: -0.4 }}>{themes[id]}</T>

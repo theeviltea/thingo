@@ -13,7 +13,7 @@ import { CatPick, Form, Visible } from './Edit';
 import { toTab } from './go';
 import { Pic } from './Pic';
 import { useB } from './state';
-import { b, face, PAD, r } from './theme';
+import { face, PAD, r, usePaint } from './theme';
 import { Bar, Btn, Chip, Empty, Field, Icon, Rays, Row, Strip, T, Tap, WordWow } from './ui';
 
 const thisYear = new Date().getFullYear();
@@ -27,6 +27,7 @@ const asStory = (s: string) => {
 
 /** Снимки: камера, галерея и то, что уже выбрали. Первый станет обложкой. */
 function Shots({ shots, onChange, sample, onSample }: { shots: Shot[]; onChange: (s: Shot[]) => void; sample?: Thing; onSample?: () => void }) {
+  const b = usePaint();
   const { w } = useFrame();
   const snap = async () => { const s = await fromCamera(); if (s) onChange([...shots, s]); };
   const many = async () => { const s = await manyFromGallery(10 - shots.length); if (s.length) onChange([...shots, ...s]); };
@@ -56,6 +57,7 @@ function Shots({ shots, onChange, sample, onSample }: { shots: Shot[]; onChange:
 
 /** Новая вещь. Обязательны снимок и название, остальное по желанию и на том же экране. */
 export function Add() {
+  const b = usePaint();
   const store = useStore();
   const { need, colsOf, toggleIn } = useB();
   const sample = [store.account === 'new' ? leica : sampleTwo].find((t) => !store.things.some((x) => x.id === t.id && x.owner === 'me'));
@@ -99,6 +101,7 @@ export function Add() {
 
 /** Ещё одна глава у вещи, которая уже есть. Новой вещи не появляется. */
 export function Tell() {
+  const b = usePaint();
   const { id } = useLocalSearchParams<{ id: string }>();
   const store = useStore();
   const t = store.mine.find((x) => x.id === id);
@@ -121,6 +124,7 @@ export function Tell() {
 
 /** «Вещь добавлена»: единственный экран, где знак радуется. */
 export function Added() {
+  const b = usePaint();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { h, bottom } = useFrame();
   const store = useStore();

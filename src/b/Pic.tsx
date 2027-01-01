@@ -12,7 +12,7 @@ import type { Shot } from '@/data/things';
 import { clamp } from '@/lib';
 
 import { useB } from './state';
-import { b, r } from './theme';
+import { r, usePaint } from './theme';
 import { Ico, Icon, T, Tap } from './ui';
 
 const videoSource = ({ src }: Shot) => (typeof src === 'object' ? (src.uri ?? null) : (src as number | string));
@@ -45,6 +45,7 @@ export function Pic({ shot, style, radius = r.m, alt, whole, still }: { shot: Sh
 export const tall = (shot: Shot, w: number, min = 0.66, max = 1.25) => Math.round(w * clamp(shot.h / shot.w, min, max));
 
 export function Avatar({ who, size = 40 }: { who: string; size?: number }) {
+  const b = usePaint();
   const { me } = useStore();
   const shot = who === 'me' ? me.face : personOf(who).face;
   return (
@@ -56,6 +57,7 @@ export function Avatar({ who, size = 40 }: { who: string; size?: number }) {
 
 /** Снимки листаются внутри карточки. Высота одна на всю галерею, по первому снимку. */
 export function Gallery({ shots, w, h, radius = r.m, onOpen, name }: { shots: Shot[]; w: number; h: number; radius?: number; onOpen: (k: number) => void; name: string }) {
+  const b = usePaint();
   const [at, setAt] = useState(0);
   const ref = useRef<ScrollView>(null);
   const { width } = useWindowDimensions();
@@ -89,6 +91,7 @@ export function Viewer() {
 
 const MAX = 4;
 function Stage({ shots, from, onClose }: { shots: Shot[]; from: number; onClose: () => void }) {
+  const b = usePaint();
   const { w, h, top, bottom } = useFrame();
   const [at, setAt] = useState(from);
   const [big, setBig] = useState(false);
@@ -115,7 +118,7 @@ function Stage({ shots, from, onClose }: { shots: Shot[]; from: number; onClose:
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: y.value }, { scale: s.value }] }));
   const shot = shots[at];
   return (
-    <Animated.View entering={FadeIn.duration(160)} role="dialog" aria-label="Снимок" style={[StyleSheet.absoluteFill, { backgroundColor: '#0f100e', zIndex: 60 }]}>
+    <Animated.View entering={FadeIn.duration(160)} role="dialog" aria-label="Снимок" style={[StyleSheet.absoluteFill, { backgroundColor: b.stage, zIndex: 60 }]}>
       <GestureDetector gesture={Gesture.Simultaneous(pinch, Gesture.Race(twice, pan))}>
         <Animated.View style={[StyleSheet.absoluteFill, style]}><Pic shot={shot} whole radius={0} style={{ width: w, height: h, backgroundColor: 'transparent' }} /></Animated.View>
       </GestureDetector>

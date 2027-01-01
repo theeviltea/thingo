@@ -11,7 +11,7 @@ import { catTile, colTile, Mosaic, PersonLine, personTile, StoryLine, storyTile,
 import { catIcon, has, peopleBy, warmth } from './data';
 import { Nav } from './Nav';
 import { useB } from './state';
-import { b, PAD } from './theme';
+import { PAD, usePaint } from './theme';
 import { Chip, Empty, Eyes, Head, Ico, SearchBox, Strip, T, Tabs } from './ui';
 
 type Kind = 'all' | 'things' | 'tales' | 'cols' | 'people';
@@ -28,6 +28,7 @@ const weave = (...lists: Tile[][]) => { const out: Tile[] = []; for (let k = 0; 
 export const talesOf = (list: Thing[]) => list.flatMap((t) => t.stories.filter((s) => s.title && s.text).map((s) => ({ t, s })));
 
 export function Explore() {
+  const b = usePaint();
   const { top } = useFrame();
   const store = useStore();
   const { cols, open } = useB();

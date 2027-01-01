@@ -10,7 +10,8 @@ import { Avatar } from '@/components/Social';
 import { Eyes, Icon, T, Tap, Wordmark } from '@/components/ui';
 import { ownerOf, personOf, useStore } from '@/data/store';
 import { cover } from '@/data/things';
-import { c, font } from '@/theme';
+import { font } from '@/theme';
+import { modes, useLook, useMode } from '@/theme/look';
 
 export type Page = 'push' | 'privacy' | 'view' | 'hidden' | 'blocked' | 'about';
 
@@ -22,22 +23,29 @@ const who = { all: 'Все', follows: 'Подписки', fans: 'Подписч�
 
 /** Настройки: каждая строка что-то меняет в приложении, для красоты ничего нет. */
 export function Settings() {
+  const look = useLook();
   const store = useStore();
   const { sure } = useSheets();
+  const { mode, setMode } = useMode();
+  const { w } = useFrame();
   const { me, prefs } = store;
   if (!store.telegram) return <Redirect href="/me" />;
   const on = [prefs.like, prefs.comment, prefs.follow, prefs.message, prefs.offer].filter(Boolean).length;
   const leave = () => { store.logout(); router.dismissAll?.(); router.replace('/start'); };
   return (
     <Screen title="Настройки" onBack={back('/me')} bottom={nav}>
-      <Tap label="Изменить профиль" onPress={() => router.push('/edit-me')} style={{ marginHorizontal: 12, borderRadius: 28, backgroundColor: c.cell, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <Tap label="Изменить профиль" onPress={() => router.push('/edit-me')} style={{ marginHorizontal: 12, borderRadius: 28, backgroundColor: look.cell, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <Avatar who="me" size={64} />
         <View style={{ flex: 1, gap: 2 }}>
           <T kind="title" lines={1}>{me.name || 'Твоё имя'}</T>
-          <T color={c.quiet} lines={1}>{[me.nick && `@${me.nick}`, me.city].filter(Boolean).join(', ') || 'Добавь ник и город'}</T>
+          <T color={look.quiet} lines={1}>{[me.nick && `@${me.nick}`, me.city].filter(Boolean).join(', ') || 'Добавь ник и город'}</T>
         </View>
-        <Icon name="edit" size={22} color={c.quiet} />
+        <Icon name="edit" size={22} color={look.quiet} />
       </Tap>
+
+      <Group note={mode === 'auto' ? 'Как сейчас на телефоне' : undefined}>
+        <Choice icon="theme" title="Тема" width={w - 24 - 32} items={modes} on={mode} onPick={setMode} />
+      </Group>
 
       <Group>
         <Row icon="bell" title="Уведомления" value={on === 5 ? 'Все' : on ? `${on} из 5` : 'Выключены'} onPress={go('push')} />
@@ -71,6 +79,7 @@ export function Settings() {
 }
 
 export function SettingsPage({ page }: { page: Page }) {
+  const look = useLook();
   const store = useStore();
   const { w } = useFrame();
   const { prefs, setPrefs } = store;
@@ -118,7 +127,7 @@ export function SettingsPage({ page }: { page: Page }) {
           <Group>
             <Flip icon="text" title="Крупный текст историй" on={prefs.big} onChange={(big) => setPrefs({ big })} />
             <View style={{ paddingHorizontal: 16, paddingBottom: 14, paddingTop: 4 }}>
-              <T color="#e4e3dd" style={prefs.big ? { fontSize: 20, lineHeight: 29 } : { fontSize: 17, lineHeight: 25 }}>Тропа показывала в одну сторону, телефон в другую. Вышел по солнцу и пошёл за часами.</T>
+              <T color={look.soft} style={prefs.big ? { fontSize: 20, lineHeight: 29 } : { fontSize: 17, lineHeight: 25 }}>Тропа показывала в одну сторону, телефон в другую. Вышел по солнцу и пошёл за часами.</T>
             </View>
           </Group>
         </>
@@ -142,7 +151,7 @@ export function SettingsPage({ page }: { page: Page }) {
         <View style={{ alignItems: 'center', gap: 22, paddingTop: 40, paddingHorizontal: 36 }}>
           <Wordmark width={168} />
           <T style={{ textAlign: 'center', fontSize: 17, lineHeight: 25 }}>Место, где люди показывают вещи и рассказывают, что с ними было</T>
-          <T kind="note" color={c.quiet} style={{ textAlign: 'center' }}>{'Прототип, версия 0.3\nЧасы в демо: 3D-модель Eric Chadwick, Darmstadt Graphics Group, CC BY 4.0'}</T>
+          <T kind="note" color={look.quiet} style={{ textAlign: 'center' }}>{'Прототип, версия 0.3\nЧасы в демо: 3D-модель Eric Chadwick, Darmstadt Graphics Group, CC BY 4.0'}</T>
         </View>
       )}
     </Screen>
@@ -150,10 +159,11 @@ export function SettingsPage({ page }: { page: Page }) {
 }
 
 function Nothing({ title, text }: { title: string; text: string }) {
+  const look = useLook();
   return (
     <View style={{ paddingTop: 120, paddingHorizontal: 40, gap: 6 }}>
       <T kind="title" style={{ textAlign: 'center', fontSize: 22, lineHeight: 27 }}>{title}</T>
-      <T color={c.quiet} style={{ textAlign: 'center', fontFamily: font.regular }}>{text}</T>
+      <T color={look.quiet} style={{ textAlign: 'center', fontFamily: font.regular }}>{text}</T>
     </View>
   );
 }

@@ -10,12 +10,14 @@ import { ownerOf, useStore } from '@/data/store';
 import { sampleTwo } from '@/data/mark';
 import { cover, sample, type Thing } from '@/data/things';
 import { buzz } from '@/lib';
-import { c, inkOn } from '@/theme';
+import { c, inkOn, overPhoto } from '@/theme';
+import { useLook } from '@/theme/look';
 
 type Step = 'pick' | 'shoot' | 'form' | 'sent';
 
 /** Обмен: чужая вещь сверху, моя снизу. Живёт поверх страницы вещи и сам ничего не навязывает. */
 export function Trade({ thing, half, onClose }: { thing: Thing; half: number; onClose: () => void }) {
+  const look = useLook();
   const { w, h } = useFrame();
   const store = useStore();
   const ms = useReducedMotion() ? 0 : 320;
@@ -28,6 +30,7 @@ export function Trade({ thing, half, onClose }: { thing: Thing; half: number; on
   const shot = snap?.shots[0] ?? (mine && cover(mine));
   const rest = h - half;
   const who = ownerOf(thing);
+  const over = overPhoto(look, thing.tone);
 
   const send = (my: Thing) => {
     store.offer(thing.id, my);
@@ -52,7 +55,7 @@ export function Trade({ thing, half, onClose }: { thing: Thing; half: number; on
 
   return (
     <>
-      <Animated.View entering={FadeIn.duration(ms)} style={{ position: 'absolute', left: 0, right: 0, top: half, bottom: 0, zIndex: 2, overflow: 'hidden', backgroundColor: shot?.bg ?? '#22231f' }}>
+      <Animated.View entering={FadeIn.duration(ms)} style={{ position: 'absolute', left: 0, right: 0, top: half, bottom: 0, zIndex: 2, overflow: 'hidden', backgroundColor: shot?.bg ?? look.well }}>
         {step === 'shoot' || !shot ? (
           <>
             <Haze shot={cover(thing)} />
@@ -63,40 +66,40 @@ export function Trade({ thing, half, onClose }: { thing: Thing; half: number; on
         )}
       </Animated.View>
 
-      <Seam y={half} size={step === 'sent' ? 88 : 64}>{step === 'sent' ? <Eyes width={54} /> : <Icon name="swap" size={28} />}</Seam>
-      {step !== 'sent' && <Round tone={thing.tone === 'light' ? 'light' : 'mid'} label="Назад" onPress={back}><Icon name="back" color={thing.tone === 'light' ? inkOn('light') : c.paper} /></Round>}
+      <Seam y={half} size={step === 'sent' ? 88 : 64}>{step === 'sent' ? <Eyes light={false} width={54} /> : <Icon name="swap" size={28} color={c.paper} />}</Seam>
+      {step !== 'sent' && <Round tone={over} label="Назад" onPress={back}><Icon name="back" color={inkOn(over)} /></Round>}
 
       {step === 'shoot' && <Shutter demo={demo} onSnap={(s) => { setSnap(s); setName(s.sample ? demo.name : ''); setStep('form'); }} />}
 
       {step === 'pick' && mine && (
-        <Dock tone="mid" column>
+        <Dock column>
           {store.mine.length > 1 && (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 2 }}>
               {store.mine.map((t) => (
-                <Tap key={t.id} label={t.name} aria-selected={t.id === mine.id} onPress={() => store.setActive(t.id)} style={{ padding: 2, borderRadius: 26, borderWidth: 2, borderColor: t.id === mine.id ? c.paper : 'transparent' }}>
+                <Tap key={t.id} label={t.name} aria-selected={t.id === mine.id} onPress={() => store.setActive(t.id)} style={{ padding: 2, borderRadius: 26, borderWidth: 2, borderColor: t.id === mine.id ? look.ink : 'transparent' }}>
                   <Face shot={cover(t)} size={44} />
                 </Tap>
               ))}
             </ScrollView>
           )}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <DockText tone="mid" title={mine.name} note={`За вещь «${thing.name}»`} />
+            <DockText title={mine.name} note={`За вещь «${thing.name}»`} />
             <Lime text="Предложить" onPress={() => (store.telegram ? send(mine) : setStep('form'))} />
           </View>
         </Dock>
       )}
 
       {step === 'form' && (
-        <Dock tone="mid" column>
+        <Dock column>
           {snap && <View style={{ flexDirection: 'row' }}><Field label="Что это?" value={name} onChangeText={setName} /></View>}
           <Lime text={store.telegram ? 'Предложить обмен' : 'Войти через Telegram'} icon={store.telegram ? undefined : 'telegram'} wide onPress={submit} />
         </Dock>
       )}
 
       {step === 'sent' && (
-        <Dock tone="mid">
-          <DockText tone="mid" title="Отправлено" note={`${who.name} ответит в «Чатах»`} />
-          <Soft tone="mid" text="Отменить" label="Отменить предложение" onPress={() => { const d = store.bidOn(thing.id); if (d) store.recall(d.id); onClose(); }} />
+        <Dock>
+          <DockText title="Отправлено" note={`${who.name} ответит в «Чатах»`} />
+          <Soft text="Отменить" label="Отменить предложение" onPress={() => { const d = store.bidOn(thing.id); if (d) store.recall(d.id); onClose(); }} />
           <Lime text="Ок" onPress={onClose} />
         </Dock>
       )}

@@ -13,7 +13,7 @@ import { goBack, toTab } from './go';
 import { Nav } from './Nav';
 import { Avatar, Pic } from './Pic';
 import { useB } from './state';
-import { b, face, GAP, PAD, r } from './theme';
+import { face, GAP, PAD, r, usePaint } from './theme';
 import { Bar, Btn, Empty, Eyes, Head, Ico, Icon, Strip, Stroke, T, Tabs, Tap } from './ui';
 
 type Kind = 'things' | 'tales' | 'wish';
@@ -29,6 +29,7 @@ export function Person() {
 }
 
 function Guest() {
+  const b = usePaint();
   const { enterAs } = useB();
   const { top } = useFrame();
   return (
@@ -47,6 +48,7 @@ function Guest() {
 }
 
 function Page({ who }: { who: string }) {
+  const b = usePaint();
   const { top } = useFrame();
   const store = useStore();
   const { colsOf, wishesOf, pinsOf, taste, need } = useB();
@@ -91,7 +93,7 @@ function Page({ who }: { who: string }) {
             <View style={{ flex: 1, gap: 2 }}>
               <T kind="title" head lines={2}>{p.name || 'Твоё имя'}</T>
               <T kind="small" color={b.quiet} lines={1}>{[own && p.nick && `@${p.nick}`, p.city].filter(Boolean).join(', ') || (own ? 'Добавь ник и город' : '')}</T>
-              {likes.length > 0 && <T kind="small" color={b.lime} onPress={toCat(likes[0])} lines={1} style={{ fontFamily: face.medium }}>{tasteText(likes)}</T>}
+              {likes.length > 0 && <T kind="small" color={b.hot} onPress={toCat(likes[0])} lines={1} style={{ fontFamily: face.medium }}>{tasteText(likes)}</T>}
             </View>
           </View>
           {!!p.bio && <T color={b.soft}>{p.bio}</T>}
@@ -141,6 +143,7 @@ function Page({ who }: { who: string }) {
 
 /** Одна главная вещь крупно и до трёх рядом столбцом. Сколько закреплено, столько и видно. */
 function Pinned({ pins }: { pins: Thing[] }) {
+  const b = usePaint();
   const { w } = useFrame();
   const [hero, ...side] = pins;
   const h = Math.round((w - PAD * 2) * (side.length > 1 ? 0.92 : 0.78));
@@ -155,11 +158,15 @@ function Pinned({ pins }: { pins: Thing[] }) {
   );
 }
 
-const Plain = ({ title, children, here = 'me' as const }: { title: string; children: ReactNode; here?: 'me' | 'explore' }) => (
+const Plain = ({ title, children, here = 'me' as const }: { title: string; children: ReactNode; here?: 'me' | 'explore' }) => {
+  const b = usePaint();
+  return (
   <View style={{ flex: 1, backgroundColor: b.bg }}><Bar title={title} onBack={goBack('/b/me')} /><ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingVertical: 14 }}>{children}</ScrollView><Nav here={here} deep /></View>
 );
+};
 
 export function Saved() {
+  const b = usePaint();
   const { saved, things } = useStore();
   const list = saved.flatMap((id) => things.find((t) => t.id === id && t.owner !== 'me') ?? []);
   return (
@@ -171,6 +178,7 @@ export function Saved() {
 }
 
 export function Crowd() {
+  const b = usePaint();
   const { kind } = useLocalSearchParams<{ kind: string }>();
   const store = useStore();
   const fans = kind !== 'follows';
