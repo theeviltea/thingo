@@ -6,5 +6,5 @@ import { Wall } from '@/features/Wall';
 export default function Person() {
   const { who } = useLocalSearchParams<{ who: string }>();
   if (!people[who]) return <Redirect href="/feed" />;
-  return <Wall key={who} who={who} />;
+  return <Wall kind="person" key={who} who={who} />;
 }

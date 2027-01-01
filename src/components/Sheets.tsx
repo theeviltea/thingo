@@ -1,0 +1,144 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
+
+import { ownerOf, useStore } from '@/data/store';
+import type { IconName } from '@/icons/icons';
+import { c, font } from '@/theme';
+
+import { CommentRow } from './CommentRow';
+import { useFrame } from './Frame';
+import { Glass } from './Glass';
+import { Chip, Dock, DockText, Field, Icon, Lime, Soft, T, Tap } from './ui';
+
+export type MenuItem = { text: string; icon: IconName; go: () => void };
+type Sheet = { kind: 'gate'; note: string; run: () => void } | { kind: 'menu'; title: string; items: MenuItem[] } | { kind: 'talk'; id: string };
+
+type Api = {
+  /** Действие, для которого нужен вход. Вошёл: выполняем сразу. Нет: просим и доделываем начатое. */
+  need: (note: string, run: () => void) => void;
+  menu: (title: string, items: MenuItem[]) => void;
+  /** Комментарии вещи. */
+  talk: (id: string) => void;
+};
+
+const Ctx = createContext<Api | null>(null);
+export function useSheets() {
+  const s = useContext(Ctx);
+  if (!s) throw new Error('useSheets вне Sheets');
+  return s;
+}
+
+/** Всё, что выезжает поверх экрана. Одновременно открыто что-то одно. */
+export function Sheets({ children }: { children: ReactNode }) {
+  const store = useStore();
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const inside = store.telegram;
+  const need = useCallback<Api['need']>((note, run) => (inside ? run() : setSheet({ kind: 'gate', note, run })), [inside]);
+  const api = useMemo<Api>(() => ({ need, menu: (title, items) => setSheet({ kind: 'menu', title, items }), talk: (id) => setSheet({ kind: 'talk', id }) }), [need]);
+  const close = () => setSheet(null);
+  return (
+    <Ctx.Provider value={api}>
+      {children}
+      {sheet && <Shade onPress={close} />}
+      {sheet?.kind === 'gate' && (
+        <Rise>
+          <Dock tone="mid" column>
+            <Top title="Сначала познакомимся" note={sheet.note} onClose={close} />
+            <Lime text="Войти через Telegram" icon="telegram" wide onPress={() => { store.login(); store.finishStart(); close(); sheet.run(); }} />
+          </Dock>
+        </Rise>
+      )}
+      {sheet?.kind === 'menu' && (
+        <Rise>
+          <Dock tone="mid" column>
+            <Top title={sheet.title} onClose={close} />
+            <View style={{ paddingHorizontal: 8, paddingBottom: 4 }}>
+              {sheet.items.map((x) => (
+                <Tap key={x.text} label={x.text} onPress={() => { close(); x.go(); }} style={{ height: 52, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                  <Icon name={x.icon} />
+                  <T style={{ fontFamily: font.medium, fontSize: 17, lineHeight: 22 }}>{x.text}</T>
+                </Tap>
+              ))}
+            </View>
+          </Dock>
+        </Rise>
+      )}
+      {sheet?.kind === 'talk' && <Talk key={sheet.id} id={sheet.id} onClose={close} />}
+    </Ctx.Provider>
+  );
+}
+
+function Top({ title, note, onClose }: { title: string; note?: string; onClose: () => void }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <DockText tone="mid" title={title} note={note} />
+      <Soft tone="mid" icon="close" label="Закрыть" onPress={onClose} />
+    </View>
+  );
+}
+
+/** Комментарии одной вещи. Отвечают здесь же, отдельной ветки у ответа нет. */
+function Talk({ id, onClose }: { id: string; onClose: () => void }) {
+  const store = useStore();
+  const { h, bottom } = useFrame();
+  const [text, setText] = useState('');
+  const [keys, setKeys] = useState(0);
+  const list = useRef<ScrollView>(null);
+  const thing = store.things.find((t) => t.id === id);
+  const all = thing?.comments ?? [];
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const a = Keyboard.addListener('keyboardWillShow', (e) => setKeys(e.endCoordinates.height));
+    const b = Keyboard.addListener('keyboardWillHide', () => setKeys(0));
+    return () => { a.remove(); b.remove(); };
+  }, []);
+  if (!thing) return null;
+  const own = thing.owner === 'me';
+  const ready = own ? [] : (thing.talk ?? []).filter((x) => !all.some((m) => m.text === x.q));
+  const send = () => {
+    if (!text.trim()) return;
+    store.login();
+    store.finishStart();
+    store.comment(id, text.trim());
+    setText('');
+  };
+  const tall = Math.min(h - 120, Math.round(h * 0.7)) - (keys ? 120 : 0);
+  return (
+    <Rise>
+      <View style={{ position: 'absolute', left: 12, right: 12, bottom: keys ? keys + 10 : bottom }}>
+        <Glass tone="mid" radius={34} style={{ maxHeight: tall, padding: 13, gap: 12 }}>
+          <Top title={all.length ? `Комментарии, ${all.length}` : 'Комментарии'} note={thing.name} onClose={onClose} />
+          <ScrollView ref={list} onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ minHeight: 200, gap: 20, paddingHorizontal: 8, paddingVertical: 8 }}>
+            {all.map((m) => <CommentRow key={m.id} c={m} owner={thing.owner} />)}
+            {!all.length && <T color={c.quiet} style={{ textAlign: 'center', paddingTop: 40 }}>{own ? 'Здесь появятся вопросы про твою вещь' : `Спроси у ${ownerOf(thing).of} первым`}</T>}
+          </ScrollView>
+          {ready.length > 0 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -13, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 13 }}>
+              {ready.map((x) => <Chip key={x.q} text={x.q} on={text === x.q} onPress={() => setText(x.q)} />)}
+            </ScrollView>
+          )}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Field label={own ? 'Ответить' : 'Спроси или скажи'} value={text} onChangeText={setText} maxLength={200} returnKeyType="send" onSubmitEditing={send} />
+            <Tap label={store.telegram ? 'Отправить' : 'Войти через Telegram и отправить'} onPress={send} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center', opacity: text.trim() ? 1 : 0.5 }}>
+              <Icon name={store.telegram ? 'send' : 'telegram'} color={c.ink} size={22} />
+            </Tap>
+          </View>
+        </Glass>
+      </View>
+    </Rise>
+  );
+}
+
+function Rise({ children }: { children: ReactNode }) {
+  const still = useReducedMotion();
+  return <Animated.View entering={FadeInDown.duration(still ? 0 : 260)} pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 12 }]}>{children}</Animated.View>;
+}
+
+function Shade({ onPress }: { onPress: () => void }) {
+  return (
+    <Animated.View entering={FadeIn.duration(200)} style={[StyleSheet.absoluteFill, { zIndex: 11, backgroundColor: 'rgba(11,11,10,.55)' }]}>
+      <Pressable role="button" aria-label="Закрыть" onPress={onPress} style={{ flex: 1 }} />
+    </Animated.View>
+  );
+}

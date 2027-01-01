@@ -97,7 +97,7 @@ export function Trade({ thing, half, onClose }: { thing: Thing; half: number; on
 
       {step === 'sent' && (
         <Dock tone="mid">
-          <DockText tone="mid" title="Отправлено" note={`${who.name} ответит в телеграме`} />
+          <DockText tone="mid" title="Отправлено" note={`${who.name} ответит в «Чатах»`} />
           <Soft tone="mid" text="Отменить" label="Отменить предложение" onPress={() => { store.recall(thing.id); onClose(); }} />
           <Lime text="Ок" onPress={onClose} />
         </Dock>

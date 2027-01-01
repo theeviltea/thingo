@@ -27,6 +27,18 @@ export const themesIn = (list: Thing[]) =>
     return n ? [{ id, name: themes[id], n }] : [];
   });
 
+/** «4 ч назад» в минуты: лента идёт от свежего. */
+export const ageOf = (ago = '') => {
+  const n = Number(ago.match(/\d+/)?.[0] ?? 1);
+  return ago === 'сейчас' ? 0 : ago.includes(' ч ') ? n * 60 : ago === 'вчера' ? 1440 : ago.includes('дн') ? n * 1440 : 10080;
+};
+
+/** Люди по имени. */
+export const findPeople = (query: string) => {
+  const q = plain(query).trim();
+  return q ? Object.keys(people).filter((id) => plain(people[id].name).startsWith(q)) : [];
+};
+
 /** Такая же вещь у других: сравниваем по названию. */
 export const twinsOf = (list: Thing[], t: Thing) => list.filter((x) => x.id !== t.id && plain(x.name).trim() === plain(t.name).trim());
 

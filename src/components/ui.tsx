@@ -36,12 +36,12 @@ function Art({ xml, width, height }: { xml: string; width: number; height: numbe
   );
 }
 
-export function Icon({ name, size = 24, color = c.paper }: { name: IconName; size?: number; color?: string }) {
+export function Icon({ name, size = 24, color = c.paper, solid }: { name: IconName; size?: number; color?: string; /** Залить контур: лайк поставлен, сохранено. */ solid?: boolean }) {
   return (
     <Art
       width={size}
       height={size}
-      xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="${icons[name]}" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+      xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="${icons[name]}" fill="${solid ? color : 'none'}" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
     />
   );
 }
@@ -131,12 +131,12 @@ function useKeyboard() {
 }
 
 /** Единственная плашка интерфейса. */
-export function Dock({ tone, children, column }: { tone: Tone; children: ReactNode; column?: boolean }) {
+export function Dock({ tone, children, column, tight }: { tone: Tone; children: ReactNode; column?: boolean; /** Пять пунктов меню: щели меньше. */ tight?: boolean }) {
   const { bottom } = useFrame();
   const keys = useKeyboard();
   return (
     <View style={{ position: 'absolute', left: 12, right: 12, bottom: keys ? keys + 10 : bottom, zIndex: 4 }}>
-      <Glass tone={tone} radius={39} style={{ minHeight: 78, padding: 13, flexDirection: column ? 'column' : 'row', alignItems: column ? 'stretch' : 'center', gap: 8 }}>{children}</Glass>
+      <Glass tone={tone} radius={39} style={{ minHeight: 78, padding: 13, flexDirection: column ? 'column' : 'row', alignItems: column ? 'stretch' : 'center', gap: tight ? 2 : 8 }}>{children}</Glass>
     </View>
   );
 }

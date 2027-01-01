@@ -57,18 +57,17 @@ export type Story = {
   year: number;
   /** Когда записали: для порядка внутри года. */
   at?: number;
-  /** Вместо года, если история свежая: «Сегодня». */
+  /** Точная дата, если она есть: «12 мар 2024» или «Сегодня». */
   when?: string;
   /** Пусто, если хозяин пока только показал вещь. */
   title: string;
   text?: string;
-  /** У ответа на вопрос снимков может не быть. */
   shots: Shot[];
-  /** Глава выросла из чужого вопроса. */
-  ask?: { by: string; text: string };
   /** Вещь перешла из рук в руки: что за неё отдали и кому. */
   swap?: { gave: Shot; name: string; to: string };
 };
+
+export type Comment = { id: string; by: string; text: string; ago: string };
 
 export type Thing = {
   id: string;
@@ -82,9 +81,12 @@ export type Thing = {
   ratio: number;
   /** Хозяин не против обмена. По умолчанию нет. */
   open?: boolean;
-  /** Кому такая нужна. Показываем именами, без счётчика. */
-  want?: string[];
   themes?: Theme[];
+  /** Когда вещь последний раз обновляли: «4 ч назад». */
+  ago?: string;
+  /** Сколько сердец без моего. */
+  likes?: number;
+  comments?: Comment[];
   /** Демо: на какие вопросы хозяин уже придумал ответ. */
   talk?: { q: string; title: string; text: string }[];
   /** Сначала свежие. Последняя в списке та, с которой всё началось. */
@@ -106,13 +108,13 @@ const close = (src: number, w: number, h: number): Shot => ({ src, w, h, bg: '#2
 const portrait = (src: number): Shot => close(src, 276, 276);
 
 /** `face` аватар, `fav` любимая вещь: её размытый снимок лежит под шапкой профиля. Имена в нужных формах: «У Тимура», «С Тимуром». */
-export type Person = { name: string; of: string; by: string; face?: Shot; fav?: string; bio?: string; she?: boolean };
+export type Person = { name: string; of: string; by: string; face?: Shot; fav?: string; bio?: string; she?: boolean; fans: number; follows: number; /** Демо: чем ответит, если ему написать. */ hello: string };
 
 export const people: Record<string, Person> = {
-  danik: { name: 'Даник', of: 'Даника', by: 'Даником', face: portrait(require('@/assets/people/danik.webp')), fav: 'apo', bio: 'Фототехника, ботинки, кожа' },
-  timur: { name: 'Тимур', of: 'Тимура', by: 'Тимуром', face: portrait(require('@/assets/people/timur.webp')), fav: 'fracap', bio: 'Хожу пешком, поэтому ботинки' },
-  rustam: { name: 'Рустам', of: 'Рустама', by: 'Рустамом', face: portrait(require('@/assets/people/rustam.webp')), fav: 'loake', bio: 'Чиню, а не выбрасываю' },
-  olya: { name: 'Оля', of: 'Оли', by: 'Олей', face: portrait(require('@/assets/people/olya.webp')), fav: 'desert-olya', bio: 'Краду вещи у брата', she: true },
+  danik: { name: 'Даник', of: 'Даника', by: 'Даником', face: portrait(require('@/assets/people/danik.webp')), fav: 'apo', bio: 'Фототехника, путешествия, хорошие вещи с историей. Снимаю на плёнку, иногда на цифру', fans: 148, follows: 62, hello: 'Привет! Спрашивай, про любую вещь расскажу' },
+  timur: { name: 'Тимур', of: 'Тимура', by: 'Тимуром', face: portrait(require('@/assets/people/timur.webp')), fav: 'fracap', bio: 'Хожу пешком, поэтому ботинки', fans: 57, follows: 40, hello: 'Привет! Если про обмен, я в городе до субботы' },
+  rustam: { name: 'Рустам', of: 'Рустама', by: 'Рустамом', face: portrait(require('@/assets/people/rustam.webp')), fav: 'loake', bio: 'Чиню, а не выбрасываю', fans: 93, follows: 21, hello: 'Здравствуй. Присылай фото, посмотрю, что можно починить' },
+  olya: { name: 'Оля', of: 'Оли', by: 'Олей', face: portrait(require('@/assets/people/olya.webp')), fav: 'desert-olya', bio: 'Краду вещи у брата', she: true, fans: 212, follows: 180, hello: 'Приветик! Только брату не говори, что мы общались' },
 };
 
 /** Как будто пришло из Telegram вместе со входом. Своё фото ставится в профиле через «Изменить». */
@@ -136,19 +138,21 @@ export const sample: Thing = {
 };
 
 /**
- * Демо. Фото из пака Даника. Истории, ответы, Тимур, Рустам и Оля придуманы,
+ * Демо. Фото из пака Даника. Истории, комментарии, числа, Тимур, Рустам и Оля придуманы,
  * чтобы было что листать: настоящие тексты напишут хозяева.
  */
 export const catalog: Thing[] = [
   {
-    id: 'apo', owner: 'danik', name: 'Объектив APO-Summicron', cat: 'tech', tags: 'лейка leica суммикрон фото стекло линза', tone: 'dark', ratio: 1.34, want: ['timur'],
+    id: 'apo', owner: 'danik', name: 'Объектив APO-Summicron', cat: 'tech', tags: 'лейка leica суммикрон фото стекло линза', tone: 'dark', ratio: 1.34,
+    ago: 'вчера', likes: 126,
+    comments: [{ id: 'apo-c0', by: 'timur', text: 'Кольцо и правда щёлкает?', ago: 'вчера' }, { id: 'apo-c1', by: 'danik', text: 'Как сейф', ago: 'вчера' }, { id: 'apo-c2', by: 'olya', text: 'Гости правы, ты странный', ago: '5 ч назад' }],
     talk: [
       { q: 'Что снял на него первым?', title: 'Кота на подоконнике', text: 'Собирался снять город. Кот был ближе и не возражал.' },
       { q: 'Стоит своих денег?', title: 'Нет. И да', text: 'По таблицам есть стекло в разы дешевле и почти такое же. Но я ни разу не захотел его поменять.' },
     ],
     stories: [
       {
-        id: 'apo-3', by: 'danik', year: 2026, title: 'Смотрю на него чаще, чем через него',
+        id: 'apo-3', by: 'danik', year: 2026, when: '31 дек 2026', title: 'Смотрю на него чаще, чем через него',
         text: 'Иногда просто достаю с полки и кручу кольцо диафрагмы. Щёлкает, как замок старого сейфа. Гости думают, что я странный.',
         shots: [
           { src: require('@/assets/things/apo.mp4'), poster: require('@/assets/things/apo-poster.webp'), video: true, w: 540, h: 724, bg: '#050505' },
@@ -156,12 +160,12 @@ export const catalog: Thing[] = [
         ],
       },
       {
-        id: 'apo-2', by: 'danik', year: 2024, title: 'Первая съёмка, за которую заплатили',
+        id: 'apo-2', by: 'danik', year: 2024, when: '18 мая 2024', title: 'Первая съёмка, за которую заплатили',
         text: 'Свадьба друзей друзей, зал почти без света. На f/2 вытащил всё. С тех пор верю ему больше, чем вспышке.',
         shots: [close(require('@/assets/things/apo-glass.webp'), 560, 560), close(require('@/assets/things/apo-ring.webp'), 760, 560)],
       },
       {
-        id: 'apo-1', by: 'danik', year: 2022, title: 'Копил на него два года',
+        id: 'apo-1', by: 'danik', year: 2022, when: '2 ноя 2022', title: 'Копил на него два года',
         text: 'Продал две камеры и велосипед. Про камеры ни разу не пожалел.',
         shots: [{ src: require('@/assets/things/apo.webp'), w: 1280, h: 853, bg: '#050505' }],
       },
@@ -169,18 +173,20 @@ export const catalog: Thing[] = [
   },
   {
     id: 'jacket', owner: 'danik', name: 'Куртка Cockpit USA', cat: 'wear', tags: 'кокпит dispatch кожа косуха', tone: 'mid', ratio: 1.83, themes: ['winters'],
+    ago: '5 дн назад', likes: 84,
+    comments: [{ id: 'jacket-c0', by: 'rustam', text: 'Молнию не менял ещё?', ago: '4 дн назад' }, { id: 'jacket-c1', by: 'danik', text: 'Родная. Сам удивляюсь', ago: '4 дн назад' }],
     talk: [
       { q: 'Тяжёлая?', title: 'Первую неделю как чужая', text: 'Потом перестаёшь замечать. Зато во внутренний карман влезает книга.' },
       { q: 'Дал бы поносить?', title: 'Один раз дал', text: 'Вернули через месяц и с чужими складками. Больше не даю.' },
     ],
     stories: [
       {
-        id: 'jacket-2', by: 'danik', year: 2026, title: 'Надел в лифте и не снимал до апреля',
+        id: 'jacket-2', by: 'danik', year: 2026, when: '27 дек 2026', title: 'Надел в лифте и не снимал до апреля',
         text: 'Думал, на пару осенних недель. Потом пришёл минус, под неё влезли два свитера, и вопрос закрылся.',
         shots: [{ src: require('@/assets/things/jacket.webp'), w: 960, h: 1148, bg: '#6b5c50', full: { cx: 540, cy: 560, span: 500 }, half: { cx: 540, cy: 410, span: 513 }, tile: { cx: 520, cy: 573, span: 620 } }],
       },
       {
-        id: 'jacket-1', by: 'danik', year: 2021, title: 'Каждая складка уже моя',
+        id: 'jacket-1', by: 'danik', year: 2021, when: '14 окт 2021', title: 'Каждая складка уже моя',
         text: 'Новая она стояла колом. Кожа запоминает руки месяца за три, дальше куртка надевает тебя сама.',
         shots: [close(require('@/assets/things/jacket-sleeve.webp'), 430, 560), close(require('@/assets/things/jacket-zip.webp'), 480, 360), close(require('@/assets/things/jacket-pocket.webp'), 420, 520)],
       },
@@ -188,39 +194,43 @@ export const catalog: Thing[] = [
   },
   {
     id: 'desert', owner: 'danik', name: 'Дезерты Jim Green', cat: 'shoes', tags: 'джим грин ботинки обувь', tone: 'mid', ratio: 1.77, open: true,
+    ago: 'неделю назад', likes: 57,
+    comments: [{ id: 'desert-c0', by: 'olya', text: 'У меня такие же! Твои темнее', ago: '6 дн назад' }, { id: 'desert-c1', by: 'danik', text: 'Это пыль', ago: '6 дн назад' }, { id: 'desert-c2', by: 'timur', text: 'Не продавай, пожалеешь', ago: '2 дн назад' }],
     talk: [
       { q: 'Какой размер брал?', title: 'На полразмера меньше', text: 'Первую неделю жалел. Потом кожа села по ноге, и вопрос закрылся.' },
       { q: 'Почему решил менять?', title: 'Купил вторые', text: 'Эти целее всех, кто в них ходил. Хочу, чтобы носили, а не стояли.' },
     ],
     stories: [
       {
-        id: 'desert-3', by: 'danik', year: 2026, title: 'Тысяча километров, и шов всё ещё белый',
+        id: 'desert-3', by: 'danik', year: 2026, when: '25 дек 2026', title: 'Тысяча километров, и шов всё ещё белый',
         text: 'Считал по телефону. Ни разу не чистил щёткой, только тряпкой и обещаниями.',
         shots: [
           { src: require('@/assets/things/desert2.webp'), w: 960, h: 1280, bg: '#a8957e', full: { cx: 435, cy: 640, span: 592 }, half: { cx: 435, cy: 700, span: 592 }, tile: { cx: 435, cy: 710, span: 564 } },
         ],
       },
       {
-        id: 'desert-2', by: 'danik', year: 2025, title: 'Попали под ливень в первый же день',
+        id: 'desert-2', by: 'danik', year: 2025, when: '3 сен 2025', title: 'Попали под ливень в первый же день',
         text: 'Был уверен, что коже конец. Высохли и стали только лучше.',
         shots: [close(require('@/assets/things/desert-toe.webp'), 640, 480)],
       },
       {
-        id: 'desert-1', by: 'danik', year: 2024, title: 'Полтора месяца ехали из Африки',
+        id: 'desert-1', by: 'danik', year: 2024, when: '12 мар 2024', title: 'Полтора месяца ехали из Африки',
         text: 'Jim Green шьют в Южной Африке. Трекинг я открывал чаще, чем почту.',
         shots: [close(require('@/assets/things/desert-tag.webp'), 620, 620)],
       },
     ],
   },
   {
-    id: 'loake', owner: 'rustam', name: 'Ботинки Loake Bedale', cat: 'shoes', tags: 'лоак лоук броги кожа', tone: 'light', ratio: 1.19, want: ['danik'], themes: ['kin', 'mend', 'winters'],
+    id: 'loake', owner: 'rustam', name: 'Ботинки Loake Bedale', cat: 'shoes', tags: 'лоак лоук броги кожа', tone: 'light', ratio: 1.19, themes: ['kin', 'mend', 'winters'],
+    ago: '2 дн назад', likes: 203,
+    comments: [{ id: 'loake-c0', by: 'danik', text: 'Дай отцу поносить', ago: '2 дн назад' }, { id: 'loake-c1', by: 'rustam', text: 'Уже попросил', ago: '2 дн назад' }, { id: 'loake-c2', by: 'olya', text: 'Вот за такими историями я сюда и хожу', ago: 'вчера' }, { id: 'loake-c3', by: 'timur', text: 'Подошву меняли целиком?', ago: '3 ч назад' }],
     talk: [
       { q: 'Что сказал отец, когда увидел?', title: 'Ничего. Надел и прошёлся до двери', text: 'Потом снял и поставил точно на то же место.' },
       { q: 'Кто их починил?', title: 'Дядя Коля у рынка', text: 'Взял как за шнурки. Сказал, что такие вещи чинит для себя.' },
     ],
     stories: [
       {
-        id: 'loake-3', by: 'rustam', year: 2026, title: 'Мастер сказал: проще купить новые',
+        id: 'loake-3', by: 'rustam', year: 2026, when: '30 дек 2026', title: 'Мастер сказал: проще купить новые',
         text: 'На подошве трещина. Отнёс другому мастеру, он молча взял их в руки и улыбнулся.',
         shots: [
           { src: require('@/assets/things/loake1.webp'), w: 1280, h: 853, bg: '#fcefe0', free: true, full: { cx: 662, cy: 450, span: 1236 }, half: { cx: 662, cy: 450, span: 1236 }, tile: { cx: 560, cy: 520, span: 700 } },
@@ -228,26 +238,28 @@ export const catalog: Thing[] = [
         ],
       },
       {
-        id: 'loake-2', by: 'rustam', year: 2023, title: 'Та самая трещина',
+        id: 'loake-2', by: 'rustam', year: 2023, when: '9 апр 2023', title: 'Та самая трещина',
         text: 'Бежал за автобусом. Автобус догнал.',
         shots: [close(require('@/assets/things/loake-crack.webp'), 420, 440), close(require('@/assets/things/loake-toe.webp'), 620, 520)],
       },
       {
-        id: 'loake-1', by: 'rustam', year: 2017, title: 'Отец носил их по праздникам',
+        id: 'loake-1', by: 'rustam', year: 2017, when: '1 сен 2017', title: 'Отец носил их по праздникам',
         text: 'Отдал со словами: вырастешь, поймёшь. Размер совпал через два года. Понял ещё через три.',
         shots: [{ src: require('@/assets/things/loake2.webp'), w: 1280, h: 853, bg: '#c98a45' }],
       },
     ],
   },
   {
-    id: 'jimgreen', owner: 'danik', name: 'Ботинки Jim Green', cat: 'shoes', tags: 'джим грин треккинг замша', tone: 'mid', ratio: 1.65, want: ['rustam', 'olya'], themes: ['mend'],
+    id: 'jimgreen', owner: 'danik', name: 'Ботинки Jim Green', cat: 'shoes', tags: 'джим грин треккинг замша', tone: 'mid', ratio: 1.65, themes: ['mend'],
+    ago: '4 ч назад', likes: 148,
+    comments: [{ id: 'jimgreen-c0', by: 'olya', text: 'Шнурки решают', ago: '3 ч назад' }, { id: 'jimgreen-c1', by: 'rustam', text: 'Рюкзак тоже покажи', ago: '2 ч назад' }, { id: 'jimgreen-c2', by: 'danik', text: 'Он следующий', ago: '1 ч назад' }],
     talk: [
       { q: 'Где нашёл рюкзак в цвет?', title: 'На третьей странице барахолки', text: 'Продавец прислал фото без вспышки. Цвет я узнал по шнуркам.' },
       { q: 'А если порвутся и эти?', title: 'Есть запасная пара', text: 'Лежит в рюкзаке. Он же в цвет.' },
     ],
     stories: [
       {
-        id: 'jimgreen-2', by: 'danik', year: 2026, title: 'Рюкзак я купил под шнурки',
+        id: 'jimgreen-2', by: 'danik', year: 2027, when: 'Сегодня', title: 'Рюкзак я купил под шнурки',
         text: 'Не наоборот. Сначала были зелёные шнурки, потом полгода поисков рюкзака точно в цвет.',
         shots: [
           { src: require('@/assets/things/jimgreen.webp'), w: 1024, h: 1280, bg: '#c4a27c', full: { cx: 380, cy: 640, span: 591 }, half: { cx: 360, cy: 441, span: 591 }, tile: { cx: 310, cy: 470, span: 517 } },
@@ -255,7 +267,7 @@ export const catalog: Thing[] = [
         ],
       },
       {
-        id: 'jimgreen-1', by: 'danik', year: 2025, title: 'Родные шнурки порвались на перевале',
+        id: 'jimgreen-1', by: 'danik', year: 2025, when: '21 июн 2025', title: 'Родные шнурки порвались на перевале',
         text: 'Внизу в магазине остались только зелёные. Теперь других не хочу.',
         shots: [close(require('@/assets/things/jimgreen-laces.webp'), 520, 660)],
       },
@@ -263,13 +275,15 @@ export const catalog: Thing[] = [
   },
   {
     id: 'fracap', owner: 'timur', name: 'Ботинки Fracap', cat: 'shoes', tags: 'фракап треккинг', tone: 'mid', ratio: 1.74, open: true, themes: ['winters'],
+    ago: '6 дн назад', likes: 39,
+    comments: [{ id: 'fracap-c0', by: 'rustam', text: 'Подошву могу переставить, пиши', ago: '5 дн назад' }, { id: 'fracap-c1', by: 'timur', text: 'Написал в чат', ago: '5 дн назад' }],
     talk: [
       { q: 'Не жалко отдавать?', title: 'Жалко. Поэтому не продаю', text: 'Меняю только на вещь, про которую тоже есть что рассказать.' },
       { q: 'Сколько им ещё жить?', title: 'Дольше, чем моей терпимости к шнуркам', text: 'Подошву можно поставить новую. Остальное только лучше.' },
     ],
     stories: [
       {
-        id: 'fracap-2', by: 'timur', year: 2026, title: 'Шесть зим. Пора отдать в хорошие руки',
+        id: 'fracap-2', by: 'timur', year: 2026, when: '26 дек 2026', title: 'Шесть зим. Пора отдать в хорошие руки',
         text: 'Они ещё переживут нас обоих. Просто хочу, чтобы у них началась новая история.',
         shots: [
           { src: require('@/assets/things/fracap.webp'), w: 960, h: 1280, bg: '#c4a27c', full: { cx: 418, cy: 661, span: 535 }, half: { cx: 418, cy: 714, span: 535 }, tile: { cx: 430, cy: 650, span: 547 } },
@@ -277,7 +291,7 @@ export const catalog: Thing[] = [
         ],
       },
       {
-        id: 'fracap-1', by: 'timur', year: 2020, title: 'Два дня ненавидел, на третий подружились',
+        id: 'fracap-1', by: 'timur', year: 2020, when: '7 дек 2020', title: 'Два дня ненавидел, на третий подружились',
         text: 'Стёр ноги, обещал продать. На третий день забыл, что они на мне.',
         shots: [close(require('@/assets/things/fracap-laces.webp'), 520, 640)],
       },
@@ -285,13 +299,15 @@ export const catalog: Thing[] = [
   },
   {
     id: 'desert-olya', owner: 'olya', name: 'Дезерты Jim Green', cat: 'shoes', tags: 'джим грин ботинки обувь', tone: 'mid', ratio: 1.3, themes: ['kin'],
+    ago: '3 дн назад', likes: 72,
+    comments: [{ id: 'desert-olya-c0', by: 'danik', text: 'Брат в курсе, что ты это выложила?', ago: '3 дн назад' }, { id: 'desert-olya-c1', by: 'olya', text: 'Теперь да', ago: '3 дн назад' }],
     talk: [
       { q: 'Брат простил?', title: 'Нет, но носит мои кроссовки', text: 'Считаю, что мы квиты. Он так не считает.' },
       { q: 'Удобные?', title: 'Удобнее, чем признаться брату', text: 'Первые два дня тёрли. На третий забыла, что обута.' },
     ],
     stories: [
       {
-        id: 'desert-olya-1', by: 'olya', year: 2025, title: 'Сначала стащила у брата',
+        id: 'desert-olya-1', by: 'olya', year: 2026, when: '29 дек 2026', title: 'Сначала стащила у брата',
         text: 'Через неделю он попросил обратно. Пришлось купить свои.',
         shots: [{ src: require('@/assets/things/desert1.webp'), w: 1280, h: 960, bg: '#a8957e', full: { cx: 765, cy: 480, span: 443 }, half: { cx: 700, cy: 540, span: 720 }, tile: { cx: 560, cy: 470, span: 900 } }],
       },
@@ -299,8 +315,8 @@ export const catalog: Thing[] = [
   },
 ];
 
-/** Кто спросит про твою первую вещь в демо. */
-export const demoQuestion = (t: { id: string }) => ({ by: 'olya', text: t.id === 'm10' ? 'Какой объектив используешь?' : 'Как она к тебе попала?' });
+/** Кто первым прокомментирует твою вещь в демо. */
+export const demoComment = (t: { id: string }) => ({ by: 'olya', text: t.id === 'm10' ? 'Какой объектив используешь?' : 'Как она к тебе попала?' });
 
 /** Кто предложит обмен в демо, когда откроешь свою вещь. */
 export const demoOffers = ['fracap', 'desert'];

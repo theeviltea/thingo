@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Frame } from '@/components/Frame';
+import { Sheets } from '@/components/Sheets';
 import { Toast } from '@/components/Toast';
 import { StoreProvider } from '@/data/store';
 import { c } from '@/theme';
@@ -25,8 +26,10 @@ export default function Layout() {
       <SafeAreaProvider>
         <StoreProvider>
           <Frame>
-            <StatusBar style="light" />
-            <Stack screenOptions={{ headerShown: false, animation: Platform.OS === 'web' ? 'none' : 'fade', contentStyle: { backgroundColor: c.back } }} />
+            <Sheets>
+              <StatusBar style="light" />
+              <Stack screenOptions={{ headerShown: false, animation: Platform.OS === 'web' ? 'none' : 'fade', contentStyle: { backgroundColor: c.back } }} />
+            </Sheets>
             <Toast />
           </Frame>
         </StoreProvider>

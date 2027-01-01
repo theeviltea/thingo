@@ -9,8 +9,8 @@ import { useFrame } from '@/components/Frame';
 import { Photo, ThingCard } from '@/components/Photo';
 import { Dock, DockText, Eyes, Icon, Lime, Pill, Round, Seam, Soft } from '@/components/ui';
 import { ownerOf, useStore } from '@/data/store';
-import { cover } from '@/data/things';
-import { buzz } from '@/lib';
+import { cover, told } from '@/data/things';
+import { buzz, tales } from '@/lib';
 import { c, ease, SLOW } from '@/theme';
 
 /** Хозяин листает предложения: влево мимо, вправо давай. */
@@ -84,7 +84,7 @@ export default function Offers() {
           <Round tone={cur.tone === 'light' ? 'light' : 'mid'} label="Вернуться к предложениям" onPress={() => setDeal(false)}><Icon name="back" color={cur.tone === 'light' ? c.ink : c.paper} /></Round>
           <Seam y={half} size={104}><Eyes wow width={62} /></Seam>
           <Dock tone="mid">
-            <DockText tone="mid" title="По рукам!" note={`${who.name} напишет в телеграме`} />
+            <DockText tone="mid" title="По рукам!" note={`${who.name} ждёт тебя в «Чатах»`} />
             <Lime text="Забираю" onPress={() => { store.swap(mine.id, cur.id); router.replace({ pathname: '/t/[id]', params: { id: cur.id } }); }} />
           </Dock>
         </>
@@ -92,7 +92,7 @@ export default function Offers() {
         <>
           {offers.length > 1 && <Pill tone={tone} text={`Ещё ${offers.length - 1}`} />}
           <Dock tone={tone}>
-            <DockText tone={tone} title={cur.name} note={`Предлагает ${who.name}, историй: ${cur.stories.length}`} />
+            <DockText tone={tone} title={cur.name} note={`${who.name}, ${tales(told(cur))}`} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Soft tone={tone} icon="close" label="Мимо" onPress={fly} />
               <Lime text="Давай" onPress={take} />

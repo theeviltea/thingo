@@ -9,5 +9,5 @@ export default function ThingLink() {
   const { things } = useStore();
   const t = things.find((x) => x.id === id);
   if (!t) return <Redirect href="/feed" />;
-  return <Wall key={id} openId={id} from={s} who={t.owner === 'me' ? 'me' : undefined} />;
+  return <Wall kind="home" key={id} openId={id} from={s} />;
 }
