@@ -61,7 +61,7 @@ export function ProfileHead({ who, things, tab, onTab, onHeight }: Props) {
           </Tap>
           <View style={{ flex: 1, minWidth: 0, gap: 12 }}>
             <View style={{ gap: 2 }}>
-              <T kind="title" head lines={1} style={{ fontSize: 24, lineHeight: 29, letterSpacing: -0.5 }}>{name}</T>
+              <T kind="title" head lines={1} style={{ fontSize: 22, lineHeight: 27 }}>{name}</T>
               <T kind="note" color="#e4e3dd">{`${fans} ${plural(fans, 'подписчик', 'подписчика', 'подписчиков')}, ${follows} ${plural(follows, 'подписка', 'подписки', 'подписок')}`}</T>
             </View>
             <View style={{ flexDirection: 'row', gap: 8 }}>

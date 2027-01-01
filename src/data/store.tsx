@@ -57,7 +57,7 @@ type Store = {
 
   /** Мои исходящие предложения обмена: id чужой вещи -> id моей. */
   sent: Record<string, string>;
-  offer: (thingId: string, myId: string) => void;
+  offer: (thingId: string, my: Thing) => void;
   recall: (thingId: string) => void;
   offersFor: (myId: string) => Thing[];
   skip: (myId: string, thingId: string) => void;
@@ -76,6 +76,7 @@ type Store = {
 const Ctx = createContext<Store | null>(null);
 
 const thisYear = new Date().getFullYear();
+const bid = 'Предлагаю обмен';
 let count = 0;
 const fresh = (kind: string) => `${kind}-${Date.now()}-${count++}`;
 
@@ -166,7 +167,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(() => {
     const mine = things.filter((t) => t.owner === 'me');
     const patch = (id: string, next: (t: Thing) => Thing) => setThings((all) => all.map((t) => (t.id === id ? next(t) : t)));
-    const named = (id: string) => things.find((t) => t.id === id)?.name ?? '';
     return {
       things,
       mine,
@@ -229,12 +229,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       readChat: (who) => setUnread((all) => (all.includes(who) ? all.filter((x) => x !== who) : all)),
 
       sent,
-      offer: (thingId, myId) => {
-        setSent((s) => ({ ...s, [thingId]: myId }));
+      offer: (thingId, my) => {
+        setSent((s) => ({ ...s, [thingId]: my.id }));
         const t = things.find((x) => x.id === thingId);
-        if (t) write(t.owner, `Предлагаю обмен: «${named(myId)}» на «${t.name}»`, thingId);
+        if (t) write(t.owner, `${bid}: «${my.name}» на «${t.name}»`, thingId);
       },
-      recall: (thingId) => setSent(({ [thingId]: _, ...rest }) => rest),
+      recall: (thingId) => {
+        setSent(({ [thingId]: _, ...rest }) => rest);
+        // Передумал: предложение уходит и из переписки.
+        setChats((all) => Object.fromEntries(Object.entries(all).map(([who, list]) => [who, list.filter((m) => !(m.by === 'me' && m.thing === thingId && m.text.startsWith(bid)))] as const).filter(([, list]) => list.length)));
+      },
       offersFor: (myId) => (things.find((t) => t.id === myId)?.open ? (inbox[myId] ?? []) : []).flatMap((id) => things.find((t) => t.id === id && t.owner !== 'me') ?? []),
       skip: (myId, thingId) => setInbox((b) => ({ ...b, [myId]: (b[myId] ?? []).filter((x) => x !== thingId) })),
       swap: (myId, thingId) => {

@@ -21,7 +21,6 @@ export function Trade({ thing, half, onClose }: { thing: Thing; half: number; on
   const [step, setStep] = useState<Step>(store.active ? 'pick' : 'shoot');
   const [snap, setSnap] = useState<Snap | null>(null);
   const [name, setName] = useState('');
-  const [tg, setTg] = useState('');
 
   const mine = store.active;
   const shot = snap?.shots[0] ?? (mine && cover(mine));
@@ -29,7 +28,7 @@ export function Trade({ thing, half, onClose }: { thing: Thing; half: number; on
   const who = ownerOf(thing);
 
   const send = (my: Thing) => {
-    store.offer(thing.id, my.id);
+    store.offer(thing.id, my);
     buzz(true);
     setStep('sent');
   };
@@ -87,11 +86,8 @@ export function Trade({ thing, half, onClose }: { thing: Thing; half: number; on
 
       {step === 'form' && (
         <Dock tone="mid" column>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {snap && <Field label="Что это?" value={name} onChangeText={setName} style={{ flex: 1.3 }} />}
-            {!store.telegram && <Field label="Телеграм" value={tg} onChangeText={setTg} autoCapitalize="none" autoCorrect={false} />}
-          </View>
-          <Lime text="Предложить обмен" wide onPress={submit} />
+          {snap && <View style={{ flexDirection: 'row' }}><Field label="Что это?" value={name} onChangeText={setName} /></View>}
+          <Lime text={store.telegram ? 'Предложить обмен' : 'Войти через Telegram'} icon={store.telegram ? undefined : 'telegram'} wide onPress={submit} />
         </Dock>
       )}
 

@@ -107,7 +107,7 @@ function Talk({ id, onClose }: { id: string; onClose: () => void }) {
   return (
     <Rise>
       <View style={{ position: 'absolute', left: 12, right: 12, bottom: keys ? keys + 10 : bottom }}>
-        <Glass tone="mid" radius={34} style={{ maxHeight: tall, padding: 13, gap: 12 }}>
+        <Glass tone="mid" radius={39} style={{ maxHeight: tall, padding: 13, gap: 12 }}>
           <Top title={all.length ? `Комментарии, ${all.length}` : 'Комментарии'} note={thing.name} onClose={onClose} />
           <ScrollView ref={list} onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ minHeight: 200, gap: 20, paddingHorizontal: 8, paddingVertical: 8 }}>
             {all.map((m) => <CommentRow key={m.id} c={m} owner={thing.owner} />)}

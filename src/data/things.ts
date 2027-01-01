@@ -194,7 +194,7 @@ export const catalog: Thing[] = [
   },
   {
     id: 'desert', owner: 'danik', name: 'Дезерты Jim Green', cat: 'shoes', tags: 'джим грин ботинки обувь', tone: 'mid', ratio: 1.77, open: true,
-    ago: 'неделю назад', likes: 57,
+    ago: '7 дн назад', likes: 57,
     comments: [{ id: 'desert-c0', by: 'olya', text: 'У меня такие же! Твои темнее', ago: '6 дн назад' }, { id: 'desert-c1', by: 'danik', text: 'Это пыль', ago: '6 дн назад' }, { id: 'desert-c2', by: 'timur', text: 'Не продавай, пожалеешь', ago: '2 дн назад' }],
     talk: [
       { q: 'Какой размер брал?', title: 'На полразмера меньше', text: 'Первую неделю жалел. Потом кожа села по ноге, и вопрос закрылся.' },
