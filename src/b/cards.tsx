@@ -191,18 +191,18 @@ export function PersonCell({ who, w, grow }: Cell & { who: string }) {
 
 export function CatCell({ cat, n, w, grow }: Cell & { cat: Cat; n: number }) {
   return (
-    <Tap label={`Категория: ${cats[cat]}`} onPress={toCat(cat)} style={[block(grow), { width: w, backgroundColor: b.lime, padding: 14, gap: 18, justifyContent: 'space-between' }]}>
-      <Icon name={catIcon(cat)} size={34} color={b.dark} />
-      <View><Tag text="Категория" color={b.dark} /><T kind="head" color={b.dark} style={{ fontFamily: face.black }}>{cats[cat]}</T><T kind="small" color={b.dark}>{thingsN(n)}</T></View>
+    <Tap label={`Категория: ${cats[cat]}`} onPress={toCat(cat)} style={[block(grow), { width: w, backgroundColor: b.high, padding: 14, gap: 18, justifyContent: 'space-between' }]}>
+      <Icon name={catIcon(cat)} size={34} color={b.lime} />
+      <View><Tag text="Категория" /><T kind="head" style={{ fontFamily: face.black }}>{cats[cat]}</T><T kind="small" color={b.quiet}>{thingsN(n)}</T></View>
     </Tap>
   );
 }
 
-export type Tile = { key: string; /** Примерная высота относительно ширины: чтобы столбцы росли ровно. */ k: number; draw: (w: number, grow: boolean) => ReactNode };
+export type Tile = { key: string; /** Примерная высота относительно ширины: чтобы столбцы росли ровно. */ k: number; /** Есть фото: такую карточку можно тянуть, пустоты не будет. */ photo?: boolean; draw: (w: number, grow: boolean) => ReactNode };
 
 /**
  * Асимметричная мозаика. Ширину столбцов считаем так, чтобы они закончились на одной линии:
- * где карточки выше, там столбец уже. Остаток добирает последняя карточка.
+ * где карточки выше, там столбец уже. Остаток добирает карточка с фото.
  */
 export function Mosaic({ tiles, every = 6 }: { tiles: Tile[]; every?: number }) {
   const { w } = useFrame();
@@ -223,11 +223,11 @@ export function Mosaic({ tiles, every = 6 }: { tiles: Tile[]; every?: number }) 
         const lone = !cols[1].list.length;
         return (
           <View key={n} style={{ flexDirection: 'row', gap: GAP, alignItems: 'stretch' }}>
-            {cols.map((col, at) => (lone && at ? null : (
+            {cols.map((col, at) => { const shot = col.list.findLastIndex((x) => x.photo); const last = shot < 0 ? col.list.length - 1 : shot; return lone && at ? null : (
               <View key={at} style={{ width: lone ? full + GAP : widths[at], gap: GAP }}>
-                {col.list.map((x, k) => <Grow key={x.key} on={k === col.list.length - 1}>{x.draw(lone ? full + GAP : widths[at], k === col.list.length - 1)}</Grow>)}
+                {col.list.map((x, k) => <Grow key={x.key} on={k === last}>{x.draw(lone ? full + GAP : widths[at], k === last)}</Grow>)}
               </View>
-            )))}
+            ); })}
           </View>
         );
       })}
@@ -236,9 +236,9 @@ export function Mosaic({ tiles, every = 6 }: { tiles: Tile[]; every?: number }) 
 }
 const Grow = ({ on, children }: { on: boolean; children: ReactNode }) => <View style={{ flexGrow: on ? 1 : 0 }}>{Children.only(children)}</View>;
 
-export const thingTile = (t: Thing, owner = true): Tile => { const s = cover(t); return { key: t.id, k: Math.min(1.3, Math.max(0.78, s.h / s.w)) + 0.32, draw: (w, grow) => <ThingCell t={t} w={w} grow={grow} owner={owner} /> }; };
+export const thingTile = (t: Thing, owner = true): Tile => { const s = cover(t); return { key: t.id, photo: true, k: Math.min(1.3, Math.max(0.78, s.h / s.w)) + 0.32, draw: (w, grow) => <ThingCell t={t} w={w} grow={grow} owner={owner} /> }; };
 export const storyTile = (t: Thing, s: Story): Tile => ({ key: s.id, k: 1.15, draw: (w, grow) => <StoryCell t={t} s={s} w={w} grow={grow} /> });
-export const colTile = (c: Col, owner = true): Tile => ({ key: c.id, k: 1.15, draw: (w, grow) => <ColCell c={c} w={w} grow={grow} owner={owner} /> });
+export const colTile = (c: Col, owner = true): Tile => ({ key: c.id, photo: true, k: 1.15, draw: (w, grow) => <ColCell c={c} w={w} grow={grow} owner={owner} /> });
 export const personTile = (who: string): Tile => ({ key: who, k: 1.2, draw: (w, grow) => <PersonCell who={who} w={w} grow={grow} /> });
 export const catTile = (cat: Cat, n: number): Tile => ({ key: cat, k: 0.85, draw: (w, grow) => <CatCell cat={cat} n={n} w={w} grow={grow} /> });
 

@@ -164,7 +164,7 @@ export function Saved() {
   const list = saved.flatMap((id) => things.find((t) => t.id === id && t.owner !== 'me') ?? []);
   return (
     <Plain title="Сохранённое">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: PAD, paddingBottom: 14 }}><Icon name="lock" size={18} color={b.quiet} /><T kind="small" color={b.quiet}>Видишь только ты. Хозяева не знают, что ты сохранил</T></View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: PAD, paddingBottom: 14 }}><Icon name="lock" size={18} color={b.quiet} /><T kind="small" color={b.quiet} style={{ flex: 1 }}>Видишь только ты. Хозяева не знают, что ты сохранил</T></View>
       {list.length ? <Mosaic tiles={list.map((t) => thingTile(t))} /> : <Empty title="Пока пусто" text="Нажми на закладку под вещью, и она окажется здесь" button="В обзор" onPress={() => toTab('/b/explore')} />}
     </Plain>
   );
