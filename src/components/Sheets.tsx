@@ -3,16 +3,20 @@ import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'rea
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 
 import { ownerOf, useStore } from '@/data/store';
+import { cover, type Thing } from '@/data/things';
 import type { IconName } from '@/icons/icons';
 import { c, font } from '@/theme';
 
 import { CommentRow } from './CommentRow';
 import { useFrame } from './Frame';
 import { Glass } from './Glass';
+import { Cover } from './Photo';
 import { Chip, Dock, DockText, Field, Icon, Lime, Soft, T, Tap } from './ui';
 
 export type MenuItem = { text: string; icon: IconName; go: () => void };
-type Sheet = { kind: 'gate'; note: string; run: () => void } | { kind: 'menu'; title: string; items: MenuItem[] } | { kind: 'talk'; id: string };
+/** Вопрос перед тем, что нельзя вернуть. */
+export type Ask = { title: string; note: string; yes: string; go: () => void };
+type Sheet = { kind: 'gate'; note: string; run: () => void } | { kind: 'menu'; title: string; items: MenuItem[] } | { kind: 'talk'; id: string } | { kind: 'pick'; title: string; things: Thing[]; go: (id: string) => void } | ({ kind: 'sure' } & Ask);
 
 type Api = {
   /** Действие, для которого нужен вход. Вошёл: выполняем сразу. Нет: просим и доделываем начатое. */
@@ -20,6 +24,9 @@ type Api = {
   menu: (title: string, items: MenuItem[]) => void;
   /** Комментарии вещи. */
   talk: (id: string) => void;
+  /** Выбрать одну из вещей. */
+  pick: (title: string, things: Thing[], go: (id: string) => void) => void;
+  sure: (ask: Ask) => void;
 };
 
 const Ctx = createContext<Api | null>(null);
@@ -35,7 +42,7 @@ export function Sheets({ children }: { children: ReactNode }) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const inside = store.telegram;
   const need = useCallback<Api['need']>((note, run) => (inside ? run() : setSheet({ kind: 'gate', note, run })), [inside]);
-  const api = useMemo<Api>(() => ({ need, menu: (title, items) => setSheet({ kind: 'menu', title, items }), talk: (id) => setSheet({ kind: 'talk', id }) }), [need]);
+  const api = useMemo<Api>(() => ({ need, menu: (title, items) => setSheet({ kind: 'menu', title, items }), talk: (id) => setSheet({ kind: 'talk', id }), pick: (title, things, go) => setSheet({ kind: 'pick', title, things, go }), sure: (ask) => setSheet({ kind: 'sure', ...ask }) }), [need]);
   const close = () => setSheet(null);
   return (
     <Ctx.Provider value={api}>
@@ -64,15 +71,38 @@ export function Sheets({ children }: { children: ReactNode }) {
           </Dock>
         </Rise>
       )}
+      {sheet?.kind === 'pick' && (
+        <Rise>
+          <Dock tone="mid" column>
+            <Top title={sheet.title} onClose={close} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -13 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 13 }}>
+              {sheet.things.map((t) => (
+                <Tap key={t.id} label={t.name} onPress={() => { close(); sheet.go(t.id); }} style={{ width: 128, gap: 8, paddingBottom: 4 }}>
+                  <Cover shot={cover(t)} w={128} h={156} radius={22} alt={t.name} />
+                  <T lines={2} style={{ fontFamily: font.medium, paddingHorizontal: 4 }}>{t.name}</T>
+                </Tap>
+              ))}
+            </ScrollView>
+          </Dock>
+        </Rise>
+      )}
+      {sheet?.kind === 'sure' && (
+        <Rise>
+          <Dock tone="mid" column>
+            <Top title={sheet.title} note={sheet.note} full onClose={close} />
+            <Tap label={sheet.yes} onPress={() => { close(); sheet.go(); }} style={{ height: 52, borderRadius: 26, backgroundColor: c.paper, alignItems: 'center', justifyContent: 'center' }}><T kind="button" color={c.ink}>{sheet.yes}</T></Tap>
+          </Dock>
+        </Rise>
+      )}
       {sheet?.kind === 'talk' && <Talk key={sheet.id} id={sheet.id} onClose={close} />}
     </Ctx.Provider>
   );
 }
 
-function Top({ title, note, onClose }: { title: string; note?: string; onClose: () => void }) {
+function Top({ title, note, full, onClose }: { title: string; note?: string; full?: boolean; onClose: () => void }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <DockText tone="mid" title={title} note={note} />
+      <DockText tone="mid" title={title} note={note} full={full} />
       <Soft tone="mid" icon="close" label="Закрыть" onPress={onClose} />
     </View>
   );
@@ -95,6 +125,7 @@ function Talk({ id, onClose }: { id: string; onClose: () => void }) {
   }, []);
   if (!thing) return null;
   const own = thing.owner === 'me';
+  const closed = own && store.prefs.talk === 'none';
   const ready = own ? [] : (thing.talk ?? []).filter((x) => !all.some((m) => m.text === x.q));
   const send = () => {
     if (!text.trim()) return;
@@ -113,17 +144,18 @@ function Talk({ id, onClose }: { id: string; onClose: () => void }) {
             {all.map((m) => <CommentRow key={m.id} c={m} owner={thing.owner} />)}
             {!all.length && <T color={c.quiet} style={{ textAlign: 'center', paddingTop: 40 }}>{own ? 'Здесь появятся вопросы про твою вещь' : `Спроси у ${ownerOf(thing).of} первым`}</T>}
           </ScrollView>
-          {ready.length > 0 && (
+          {closed && <T color={c.quiet} style={{ textAlign: 'center', paddingBottom: 12 }}>Ты закрыл комментарии в настройках</T>}
+          {!closed && ready.length > 0 && (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -13, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 13 }}>
               {ready.map((x) => <Chip key={x.q} text={x.q} on={text === x.q} onPress={() => setText(x.q)} />)}
             </ScrollView>
           )}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {!closed && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Field label={own ? 'Ответить' : 'Спроси или скажи'} value={text} onChangeText={setText} maxLength={200} returnKeyType="send" onSubmitEditing={send} />
             <Tap label={store.telegram ? 'Отправить' : 'Войти через Telegram и отправить'} onPress={send} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center', opacity: text.trim() ? 1 : 0.5 }}>
               <Icon name={store.telegram ? 'send' : 'telegram'} color={c.ink} size={22} />
             </Tap>
-          </View>
+          </View>}
         </Glass>
       </View>
     </Rise>

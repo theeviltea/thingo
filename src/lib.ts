@@ -67,6 +67,29 @@ export const plural = (n: number, one: string, few: string, many: string) => {
 export const tales = (n: number) => `${n} ${plural(n, 'история', 'истории', 'историй')}`;
 export const bids = (n: number) => `${n} ${plural(n, 'предложение', 'предложения', 'предложений')}`;
 
+const months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const days = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+/** Сколько полуночей прошло: «вчера» это вчерашний день, а не 24 часа назад. */
+const nights = (at: number) => Math.round((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86400000);
+
+/** 14:05 */
+export const clock = (at: number) => {
+  const d = new Date(at);
+  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+/** Разделитель в переписке: «Сегодня», «Вчера», «14 сентября». */
+export const dayOf = (at: number) => {
+  const n = nights(at);
+  const d = new Date(at);
+  return n === 0 ? 'Сегодня' : n === 1 ? 'Вчера' : `${d.getDate()} ${months[d.getMonth()]}`;
+};
+/** Коротко, для списка: «14:05», «вчера», «пн», «14 сен». */
+export const shortWhen = (at: number) => {
+  const n = nights(at);
+  const d = new Date(at);
+  return n === 0 ? clock(at) : n === 1 ? 'вчера' : n < 7 ? days[d.getDay()] : `${d.getDate()} ${months[d.getMonth()].slice(0, 3)}`;
+};
+
 /** true, если ссылка скопирована, а не отдана системному окну. */
 async function share(path: string, message: string): Promise<boolean> {
   const url = Linking.createURL(path);
@@ -82,6 +105,7 @@ async function share(path: string, message: string): Promise<boolean> {
   }
 }
 
+export const copyText = async (text: string) => { try { await Clipboard.setStringAsync(text); return true; } catch { return false; } };
 export const shareThing = (id: string, title: string, name: string) => share(`/t/${id}`, title ? `${name}. «${title}»:` : `${name}:`);
 export const sharePerson = (who: string, name: string) => share(`/u/${who}`, `${name}: вещи и их истории`);
 

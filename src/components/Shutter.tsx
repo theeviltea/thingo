@@ -1,19 +1,19 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Image } from 'expo-image';
 
-import { cover, sample, type Shot } from '@/data/things';
+import { cover, type Shot, type Thing } from '@/data/things';
 import { fromCamera, manyFromGallery } from '@/lib';
 import { c } from '@/theme';
 
 import { useFrame } from './Frame';
 import { Glass } from './Glass';
+import { Face } from './Photo';
 import { Icon, Tap } from './ui';
 
 export type Snap = { shots: Shot[]; sample?: boolean };
 
 /** Галерея, спуск и вещь-пример для тех, кто просто пробует. */
-export function Shutter({ onSnap, demo = true }: { onSnap: (s: Snap) => void; demo?: boolean }) {
+export function Shutter({ onSnap, demo }: { onSnap: (s: Snap) => void; demo?: Thing }) {
   const { bottom } = useFrame();
   const [busy, setBusy] = useState(false);
   const take = async (from: () => Promise<Shot[]>) => {
@@ -36,8 +36,8 @@ export function Shutter({ onSnap, demo = true }: { onSnap: (s: Snap) => void; de
       <Tap label="Снять" onPress={() => take(async () => { const s = await fromCamera(); return s ? [s] : []; })} style={{ width: 80, height: 80, borderRadius: 40, borderWidth: 4, borderColor: c.paper, padding: 4, backgroundColor: 'rgba(0,0,0,.35)' }}>
         <View style={{ flex: 1, borderRadius: 32, backgroundColor: c.lime }} />
       </Tap>
-      {!demo ? <View style={{ width: 56 }} /> : <Tap label="Взять камеру для примера" onPress={() => onSnap({ shots: sample.stories[0].shots, sample: true })} style={{ width: 56, height: 56, borderRadius: 28, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,.6)', backgroundColor: '#060606' }}>
-        <Image source={cover(sample).src} contentFit="cover" contentPosition={{ left: '88%', top: '50%' }} style={{ flex: 1 }} />
+      {!demo ? <View style={{ width: 56 }} /> : <Tap label={`Взять для примера: ${demo.name}`} onPress={() => onSnap({ shots: demo.stories[0].shots, sample: true })} style={{ width: 56, height: 56, borderRadius: 28, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,.6)', backgroundColor: '#060606' }}>
+        <Face shot={cover(demo)} size={52} />
       </Tap>}
     </View>
   );

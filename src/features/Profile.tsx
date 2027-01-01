@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
@@ -10,81 +9,73 @@ import { Face, Haze, Photo } from '@/components/Photo';
 import { Segment } from '@/components/Segment';
 import { useSheets } from '@/components/Sheets';
 import { Follow } from '@/components/Social';
-import { Eyes, Field, Icon, T, Tap } from '@/components/ui';
+import { Eyes, Icon, T, Tap } from '@/components/ui';
 import { personOf, useStore } from '@/data/store';
-import { cover, favOf, type Thing } from '@/data/things';
+import { cover, type Thing } from '@/data/things';
 import type { IconName } from '@/icons/icons';
-import { fromGallery, plural } from '@/lib';
+import { plural } from '@/lib';
 import { c, font } from '@/theme';
 
 export type Tab = 'things' | 'stories' | 'saved';
 
-type Props = { who: string; things: Thing[]; tab: Tab; onTab: (t: Tab) => void; onHeight: (h: number) => void };
+type Props = { who: string; things: Thing[]; tab: Tab; onTab: (t: Tab) => void; onHeight: (h: number) => void; onShare: () => void };
 
 /** Шапка профиля: лицо, подписчики, подписаться или написать, вещи и истории. */
-export function ProfileHead({ who, things, tab, onTab, onHeight }: Props) {
+export function ProfileHead({ who, things, tab, onTab, onHeight, onShare }: Props) {
   const { top, w } = useFrame();
   const store = useStore();
   const { need } = useSheets();
   const own = who === 'me';
   const person = personOf(who);
-  const [edit, setEdit] = useState(false);
+  const go = (kind: 'fans' | 'follows') => router.push({ pathname: '/people/[kind]', params: { kind, who } });
 
   const face = own ? store.me.face : person.face;
-  // Лицо только на аватаре, фон под шапкой остаётся за вещами.
-  const back = own ? store.active && cover(store.active) : favOf(who);
+  // Лицо только на аватаре, фон под шапкой остаётся за любимой вещью.
+  const fav = things.find((t) => t.id === (own ? store.me.pin : person.fav)) ?? things[0];
   const name = own ? store.me.name || 'Твоё имя' : person.name;
   const bio = own ? store.me.bio : person.bio;
+  const place = own ? [store.me.nick && `@${store.me.nick}`, store.me.city] : [`@${person.nick}`, person.city];
   const told = store.things.reduce((n, t) => n + t.stories.filter((s) => s.by === who && s.title).length, 0);
-  const fans = own ? store.fans.length : person.fans + (store.follows.includes(who) ? 1 : 0);
-  const follows = own ? store.follows.length : person.follows + (store.fans.includes(who) ? 1 : 0);
-
-  const newFace = async () => {
-    const shot = await fromGallery();
-    if (shot && !shot.video) store.setMe({ face: shot });
-  };
+  const fans = own ? store.fansN : person.fans + (store.follows.includes(who) ? 1 : 0);
+  const follows = own ? store.followsN : person.follows + (store.fans.includes(who) ? 1 : 0);
   const tabs: { id: Tab; text: string; n?: number }[] = [{ id: 'things', text: 'Вещи', n: things.length }, { id: 'stories', text: 'Истории', n: told }];
   if (own) tabs.push({ id: 'saved', text: 'Сохранил' });
 
   return (
     <View onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height))} style={{ paddingTop: top + 64, paddingBottom: 6 }}>
-      {back && <Haze shot={back} />}
+      {fav && <Haze shot={cover(fav)} />}
       <Fade color={c.back} to="bottom" stops={[[0, 30], [1, 96]]} style={{ top: 0, bottom: 0 }} />
 
       <View style={{ paddingHorizontal: 20, gap: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          <Tap label={edit ? 'Сменить фото' : name} disabled={!edit} onPress={newFace}>
-            <View style={{ padding: 3, borderRadius: 51, borderWidth: 2, borderColor: 'rgba(255,255,255,.6)' }}>
-              {face ? <Face shot={face} size={92} alt={name} /> : <View style={{ width: 92, height: 92, borderRadius: 46, backgroundColor: '#22231f', alignItems: 'center', justifyContent: 'center' }}><Eyes width={54} /></View>}
-              {edit && <View style={{ position: 'absolute', left: 3, top: 3, width: 92, height: 92, borderRadius: 46, backgroundColor: 'rgba(0,0,0,.45)', alignItems: 'center', justifyContent: 'center' }}><Icon name="image" /></View>}
-            </View>
-          </Tap>
-          <View style={{ flex: 1, minWidth: 0, gap: 12 }}>
-            <View style={{ gap: 2 }}>
-              <T kind="title" head lines={1} style={{ fontSize: 22, lineHeight: 27 }}>{name}</T>
-              <T kind="note" color="#e4e3dd">{`${fans} ${plural(fans, 'подписчик', 'подписчика', 'подписчиков')}, ${follows} ${plural(follows, 'подписка', 'подписки', 'подписок')}`}</T>
-            </View>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {own ? (
-                <Quiet text={edit ? 'Готово' : 'Изменить профиль'} solid={edit} onPress={() => setEdit(!edit)} />
-              ) : (
-                <>
-                  <Follow who={who} />
-                  <Quiet text="Написать" icon={w < 380 ? 'chat' : undefined} onPress={() => need(`${person.name} ответит в «Чатах»`, () => router.push({ pathname: '/chat/[who]', params: { who } }))} />
-                </>
-              )}
+          <View style={{ padding: 3, borderRadius: 51, borderWidth: 2, borderColor: 'rgba(255,255,255,.6)' }}>
+            {face ? <Face shot={face} size={92} alt={name} /> : <View style={{ width: 92, height: 92, borderRadius: 46, backgroundColor: '#22231f', alignItems: 'center', justifyContent: 'center' }}><Eyes width={54} /></View>}
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T kind="title" head lines={1} style={{ fontSize: 22, lineHeight: 27 }}>{name}</T>
+            <T kind="note" lines={1} color={c.quiet}>{place.filter(Boolean).join(', ')}</T>
+            <View style={{ flexDirection: 'row', gap: 14 }}>
+              <Stat n={fans} text={plural(fans, 'подписчик', 'подписчика', 'подписчиков')} onPress={() => go('fans')} />
+              <Stat n={follows} text={plural(follows, 'подписка', 'подписки', 'подписок')} onPress={() => go('follows')} />
             </View>
           </View>
         </View>
 
-        {edit ? (
-          <View style={{ gap: 8 }}>
-            <View style={{ flexDirection: 'row' }}><Field label="Имя" value={store.me.name} onChangeText={(v) => store.setMe({ name: v })} maxLength={30} /></View>
-            <View style={{ flexDirection: 'row' }}><Field label="Что любишь и собираешь" value={store.me.bio} onChangeText={(v) => store.setMe({ bio: v })} maxLength={80} /></View>
-          </View>
-        ) : (
-          !!bio && <T color="#e4e3dd" style={{ fontSize: 16, lineHeight: 22 }}>{bio}</T>
-        )}
+        {!!bio && <T color="#e4e3dd" style={{ fontSize: 16, lineHeight: 22 }}>{bio}</T>}
+
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {own ? (
+            <>
+              <Quiet text="Изменить профиль" onPress={() => router.push('/edit-me')} />
+              <Quiet text="Поделиться профилем" icon="share" onPress={onShare} />
+            </>
+          ) : (
+            <>
+              <Follow who={who} />
+              <Quiet text="Написать" onPress={() => need(`${person.name} ответит в «Чатах»`, () => router.push({ pathname: '/chat/[who]', params: { who } }))} />
+            </>
+          )}
+        </View>
       </View>
 
       <View style={{ paddingHorizontal: 12, marginTop: 20 }}><Segment items={tabs} on={tab} onPick={onTab} width={w - 24} /></View>
@@ -92,14 +83,32 @@ export function ProfileHead({ who, things, tab, onTab, onHeight }: Props) {
   );
 }
 
-function Quiet({ text, icon, solid, onPress }: { text: string; /** Вместо слова, когда узко. */ icon?: IconName; solid?: boolean; onPress: () => void }) {
+/** Число и слово: ведут в список людей. */
+function Stat({ n, text, onPress }: { n: number; text: string; onPress: () => void }) {
+  return (
+    <Tap label={`${n} ${text}`} onPress={onPress} style={{ height: 40, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+      <T style={{ fontFamily: font.medium }}>{n}</T>
+      <T kind="note" color="#e4e3dd">{text}</T>
+    </Tap>
+  );
+}
+
+function Quiet({ text, icon, onPress }: { text: string; /** Вместо слова. */ icon?: IconName; onPress: () => void }) {
   return (
     <Tap label={text} onPress={onPress}>
-      <Glass tone="dark" radius={22} style={{ height: 44, minWidth: 44, paddingHorizontal: icon ? 10 : 16, alignItems: 'center', justifyContent: 'center' }}>
-        {solid && <View style={[StyleSheet.absoluteFill, { borderRadius: 22, backgroundColor: c.paper }]} />}
-        {icon ? <Icon name={icon} size={22} /> : <T lines={1} color={solid ? c.ink : c.paper} style={{ fontFamily: font.medium }}>{text}</T>}
+      <Glass tone="dark" radius={22} style={{ height: 44, minWidth: 44, paddingHorizontal: icon ? 10 : 18, alignItems: 'center', justifyContent: 'center' }}>
+        {icon ? <Icon name={icon} size={22} /> : <T lines={1} style={{ fontFamily: font.medium }}>{text}</T>}
       </Glass>
     </Tap>
+  );
+}
+
+/** Значок в углу своей плитки: любимая или закрытая. */
+export function Mark({ icon, label }: { icon: IconName; label: string }) {
+  return (
+    <View aria-label={label} style={{ position: 'absolute', left: 8, top: 8 }}>
+      <Glass tone="mid" radius={15} style={{ width: 30, height: 30, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={16} /></Glass>
+    </View>
   );
 }
 

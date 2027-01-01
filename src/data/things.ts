@@ -81,6 +81,10 @@ export type Thing = {
   ratio: number;
   /** Хозяин не против обмена. По умолчанию нет. */
   open?: boolean;
+  /** Видит только хозяин. */
+  secret?: boolean;
+  /** Какая история даёт обложку, если хозяин выбрал не самую свежую. */
+  front?: string;
   themes?: Theme[];
   /** Когда вещь последний раз обновляли: «4 ч назад». */
   ago?: string;
@@ -93,8 +97,8 @@ export type Thing = {
   stories: Story[];
 };
 
-/** История, которая даёт вещи обложку: самая свежая со снимком. */
-export const lead = (t: Thing): Story => t.stories.find((s) => s.shots.length) ?? t.stories[0];
+/** История, которая даёт вещи обложку: выбранная хозяином или самая свежая со снимком. */
+export const lead = (t: Thing): Story => t.stories.find((s) => s.id === t.front && s.shots.length) ?? t.stories.find((s) => s.shots.length) ?? t.stories[0];
 export const cover = (t: Thing): Shot => lead(t).shots[0];
 /** Сколько историй рассказано: снимок без слов ещё не история. */
 export const told = (t: Thing) => t.stories.filter((s) => s.title).length;
@@ -102,29 +106,45 @@ export const since = (t: Thing) => t.stories[t.stories.length - 1].year;
 export const whenOf = (s: Story) => s.when ?? String(s.year);
 
 /** Деталь крупно: обычный снимок, который просто закрывает кадр. */
-const close = (src: number, w: number, h: number): Shot => ({ src, w, h, bg: '#22231f' });
+export const close = (src: number, w: number, h: number): Shot => ({ src, w, h, bg: '#22231f' });
 
 /** Лица для аватарок. Это случайные люди из демо-набора 919, не сами герои. */
 const portrait = (src: number): Shot => close(src, 276, 276);
 
 /** `face` аватар, `fav` любимая вещь: её размытый снимок лежит под шапкой профиля. Имена в нужных формах: «У Тимура», «С Тимуром». */
-export type Person = { name: string; of: string; by: string; face?: Shot; fav?: string; bio?: string; she?: boolean; fans: number; follows: number; /** Демо: чем ответит, если ему написать. */ hello: string };
-
-export const people: Record<string, Person> = {
-  danik: { name: 'Даник', of: 'Даника', by: 'Даником', face: portrait(require('@/assets/people/danik.webp')), fav: 'apo', bio: 'Фототехника, путешествия, хорошие вещи с историей. Снимаю на плёнку, иногда на цифру', fans: 148, follows: 62, hello: 'Привет! Спрашивай, про любую вещь расскажу' },
-  timur: { name: 'Тимур', of: 'Тимура', by: 'Тимуром', face: portrait(require('@/assets/people/timur.webp')), fav: 'fracap', bio: 'Хожу пешком, поэтому ботинки', fans: 57, follows: 40, hello: 'Привет! Если про обмен, я в городе до субботы' },
-  rustam: { name: 'Рустам', of: 'Рустама', by: 'Рустамом', face: portrait(require('@/assets/people/rustam.webp')), fav: 'loake', bio: 'Чиню, а не выбрасываю', fans: 93, follows: 21, hello: 'Здравствуй. Присылай фото, посмотрю, что можно починить' },
-  olya: { name: 'Оля', of: 'Оли', by: 'Олей', face: portrait(require('@/assets/people/olya.webp')), fav: 'desert-olya', bio: 'Краду вещи у брата', she: true, fans: 212, follows: 180, hello: 'Приветик! Только брату не говори, что мы общались' },
+export type Person = {
+  name: string; of: string; by: string; nick: string; city?: string; face?: Shot; fav?: string; bio?: string; she?: boolean; fans: number; follows: number;
+  /** Демо: чем ответит, если ему написать. */
+  hello: string;
 };
 
-/** Как будто пришло из Telegram вместе со входом. Своё фото ставится в профиле через «Изменить». */
-export const myPortrait = portrait(require('@/assets/people/me.webp'));
+/** Кого: «Даника», «Олю». */
+export const whom = (p: Person) => (p.she ? p.name.replace(/я$/, 'ю').replace(/а$/, 'у') : p.of);
 
-const m10a: Shot = {
+export const people: Record<string, Person> = {
+  danik: { name: 'Даник', of: 'Даника', by: 'Даником', nick: 'danik', city: 'Алматы', face: portrait(require('@/assets/people/danik.webp')), fav: 'apo', bio: 'Фототехника, путешествия, хорошие вещи с историей. Снимаю на плёнку, иногда на цифру', fans: 148, follows: 62, hello: 'Привет! Спрашивай, про любую вещь расскажу' },
+  timur: { name: 'Тимур', of: 'Тимура', by: 'Тимуром', nick: 'timur.walks', city: 'Алматы', face: portrait(require('@/assets/people/timur.webp')), fav: 'fracap', bio: 'Хожу пешком, поэтому ботинки', fans: 57, follows: 40, hello: 'Привет! Если про обмен, я в городе до субботы' },
+  rustam: { name: 'Рустам', of: 'Рустама', by: 'Рустамом', nick: 'rustam.chinit', city: 'Алматы', face: portrait(require('@/assets/people/rustam.webp')), fav: 'loake', bio: 'Чиню, а не выбрасываю', fans: 93, follows: 21, hello: 'Здравствуй. Присылай фото, посмотрю, что можно починить' },
+  olya: { name: 'Оля', of: 'Оли', by: 'Олей', nick: 'olya', city: 'Алматы', face: portrait(require('@/assets/people/olya.webp')), fav: 'desert-olya', bio: 'Краду вещи у брата', she: true, fans: 212, follows: 180, hello: 'Приветик! Только брату не говори, что мы общались' },
+  mark: { name: 'Марк', of: 'Марка', by: 'Марком', nick: 'mark', city: 'Алматы', face: portrait(require('@/assets/people/me.webp')), fav: 'tripod', bio: 'Фото, часы и всё, что тикает, щёлкает или когда-то молчало', fans: 64, follows: 12, hello: 'Привет! Спрашивай, расскажу всё, что помню' },
+  aru: { name: 'Аружан', of: 'Аружан', by: 'Аружан', nick: 'aruzhan', city: 'Алматы', face: portrait(require('@/assets/people/aru.webp')), fav: 'boombox', bio: 'Дедова техника и громкая музыка', she: true, fans: 88, follows: 35, hello: 'Привет! Если про бумбокс, он теперь живёт у меня' },
+  gleb: { name: 'Глеб', of: 'Глеба', by: 'Глебом', nick: 'gleb', city: 'Астана', face: portrait(require('@/assets/people/gleb.webp')), bio: 'Смотрю, но не трогаю', fans: 19, follows: 74, hello: 'Привет. У меня пока нет вещей, зато есть вопросы' },
+  masha: { name: 'Маша', of: 'Маши', by: 'Машей', nick: 'masha.reads', city: 'Алматы', face: portrait(require('@/assets/people/masha.webp')), bio: 'Читаю истории вслух коту', she: true, fans: 41, follows: 90, hello: 'Привет! Расскажешь ещё одну историю?' },
+  sam: { name: 'Сэм', of: 'Сэма', by: 'Сэмом', nick: 'sam', city: 'Алматы', face: portrait(require('@/assets/people/sam.webp')), bio: 'Всё лучшее нахожу на барахолке', fans: 33, follows: 51, hello: 'Салют! Чем помочь?' },
+  mila: { name: 'Мила', of: 'Милы', by: 'Милой', nick: 'mila.expo', city: 'Алматы', face: portrait(require('@/assets/people/mila.webp')), bio: 'Делаю маленькие выставки про обычные вещи', she: true, fans: 120, follows: 64, hello: 'Привет! Собираю вещи для выставки, расскажи про свою' },
+  artur: { name: 'Артур', of: 'Артура', by: 'Артуром', nick: 'artur_zabiru', face: portrait(require('@/assets/people/artur.webp')), fans: 2, follows: 310, hello: 'Здравствуйте, ещё актуально?' },
+  // Команда сервиса: лица нет, вместо него глаза.
+  thingo: { name: 'THINGO', of: 'THINGO', by: 'THINGO', nick: 'thingo', fans: 0, follows: 0, hello: 'Прочитали. Спасибо, что пишешь' },
+};
+
+/** Новичок: имя и лицо как будто пришли из Telegram вместе со входом. */
+export const newcomer = { name: 'Илья', nick: 'ilya', face: portrait(require('@/assets/people/ilya.webp')) };
+
+export const m10a: Shot = {
   src: require('@/assets/things/m10a.webp'), w: 1280, h: 853, bg: '#060606', free: true,
   full: { cx: 892, cy: 391, span: 480 }, half: { cx: 850, cy: 420, span: 620 }, tile: { cx: 850, cy: 420, span: 620 },
 };
-const m10b: Shot = {
+export const m10b: Shot = {
   src: require('@/assets/things/m10b.webp'), w: 1280, h: 853, bg: '#060606', free: true,
   full: { cx: 673, cy: 420, span: 555 }, half: { cx: 673, cy: 470, span: 680 },
 };
@@ -318,12 +338,5 @@ export const catalog: Thing[] = [
 /** Кто первым прокомментирует твою вещь в демо. */
 export const demoComment = (t: { id: string }) => ({ by: 'olya', text: t.id === 'm10' ? 'Какой объектив используешь?' : 'Как она к тебе попала?' });
 
-/** Кто предложит обмен в демо, когда откроешь свою вещь. */
+/** Кто предложит обмен в демо, когда новичок откроет свою вещь. */
 export const demoOffers = ['fracap', 'desert'];
-
-/** Снимок любимой вещи человека: фон под шапкой профиля. */
-export const favOf = (who: string): Shot | undefined => {
-  const t = catalog.find((x) => x.id === people[who]?.fav);
-  const s = t && cover(t);
-  return s?.video ? t && lead(t).shots[1] : s;
-};

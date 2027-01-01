@@ -11,9 +11,17 @@ import { c, font, inkOn, skinOf, type Skin, type Tone } from '@/theme';
 import { Glass } from './Glass';
 import { Face } from './Photo';
 import { useSheets } from './Sheets';
-import { Icon, T, Tap } from './ui';
+import { Eyes, Icon, T, Tap } from './ui';
 
 const darkSkin = skinOf('dark', c.back);
+
+/** Кто это: лицо, а у команды THINGO глаза. */
+export function Avatar({ who, size }: { who: string; size: number }) {
+  const store = useStore();
+  const face = who === 'me' ? store.me.face : personOf(who).face;
+  if (face) return <Face shot={face} size={size} />;
+  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#2a2b26', alignItems: 'center', justifyContent: 'center' }}><Eyes width={Math.round(size * 0.62)} /></View>;
+}
 
 /** Сердце, комментарии, закладка. Нажатое заливается, как и любой выбор в приложении. */
 export function Reactions({ thing, tone }: { thing: Thing; tone: Tone }) {
@@ -27,7 +35,7 @@ export function Reactions({ thing, tone }: { thing: Thing; tone: Tone }) {
   const talks = thing.comments?.length ?? 0;
   return (
     <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <React tone={tone} icon="heart" on={liked} n={likes} label={`Нравится, ${likes}`} onPress={() => (own ? store.say(likes ? `Нравится ${likes} ${plural(likes, 'человеку', 'людям', 'людям')}` : 'Пока тихо') : liked ? store.like(thing.id) : need(`${who} увидит, что тебе нравится`, () => store.like(thing.id)))} />
+      <React tone={tone} icon="heart" on={liked} n={likes} label={`Нравится, ${likes}`} onPress={() => (own ? (likes ? router.push({ pathname: '/people/[kind]', params: { kind: 'likes', id: thing.id } }) : store.say('Пока тихо')) : liked ? store.like(thing.id) : need(`${who} увидит, что тебе нравится`, () => store.like(thing.id)))} />
       <React tone={tone} icon="comment" n={talks} label={`Комментарии, ${talks}`} onPress={() => talk(thing.id)} />
       <View style={{ flex: 1 }} />
       {!own && <React tone={tone} icon="bookmark" on={saved} label={saved ? 'Убрать из сохранённого' : 'Сохранить'} onPress={() => (saved ? store.save(thing.id) : need('Сохранённое будет ждать в профиле', () => { store.save(thing.id); store.say('Лежит в профиле'); }))} />}
@@ -75,7 +83,7 @@ export function PersonRow({ who }: { who: string }) {
           {p.face && <Face shot={p.face} size={52} />}
           <View style={{ flex: 1, gap: 2 }}>
             <T style={{ fontFamily: font.medium, fontSize: 17, lineHeight: 22 }}>{p.name}</T>
-            <T kind="note" color={c.quiet} lines={1}>{`${n} ${plural(n, 'вещь', 'вещи', 'вещей')}`}</T>
+            <T kind="note" color={c.quiet} lines={1}>{n ? `${n} ${plural(n, 'вещь', 'вещи', 'вещей')}` : 'Вещей пока нет'}</T>
           </View>
         </Tap>
       </View>

@@ -7,6 +7,7 @@ import { Face, Haze, Photo } from '@/components/Photo';
 import { Shutter, type Snap } from '@/components/Shutter';
 import { Dock, DockText, Eyes, Field, Icon, Lime, Round, Seam, Soft, T, Tap } from '@/components/ui';
 import { ownerOf, useStore } from '@/data/store';
+import { sampleTwo } from '@/data/mark';
 import { cover, sample, type Thing } from '@/data/things';
 import { buzz } from '@/lib';
 import { c, inkOn } from '@/theme';
@@ -23,6 +24,7 @@ export function Trade({ thing, half, onClose }: { thing: Thing; half: number; on
   const [name, setName] = useState('');
 
   const mine = store.active;
+  const demo = store.account === 'home' ? sampleTwo : sample;
   const shot = snap?.shots[0] ?? (mine && cover(mine));
   const rest = h - half;
   const who = ownerOf(thing);
@@ -33,10 +35,10 @@ export function Trade({ thing, half, onClose }: { thing: Thing; half: number; on
     setStep('sent');
   };
   const submit = () => {
-    store.login();
+    store.login('new');
     store.finishStart();
     if (!snap) return mine && send(mine);
-    const my = store.add({ name, sample: snap.sample ? sample : undefined, open: true }, snap.sample ? sample.stories[0] : { title: '', shots: snap.shots });
+    const my = store.add({ name, sample: snap.sample ? demo : undefined, open: true }, snap.sample ? demo.stories[0] : { title: '', shots: snap.shots });
     setSnap(null);
     send(my);
   };
@@ -64,7 +66,7 @@ export function Trade({ thing, half, onClose }: { thing: Thing; half: number; on
       <Seam y={half} size={step === 'sent' ? 88 : 64}>{step === 'sent' ? <Eyes width={54} /> : <Icon name="swap" size={28} />}</Seam>
       {step !== 'sent' && <Round tone={thing.tone === 'light' ? 'light' : 'mid'} label="Назад" onPress={back}><Icon name="back" color={thing.tone === 'light' ? inkOn('light') : c.paper} /></Round>}
 
-      {step === 'shoot' && <Shutter onSnap={(s) => { setSnap(s); setName(s.sample ? sample.name : ''); setStep('form'); }} />}
+      {step === 'shoot' && <Shutter demo={demo} onSnap={(s) => { setSnap(s); setName(s.sample ? demo.name : ''); setStep('form'); }} />}
 
       {step === 'pick' && mine && (
         <Dock tone="mid" column>
@@ -94,7 +96,7 @@ export function Trade({ thing, half, onClose }: { thing: Thing; half: number; on
       {step === 'sent' && (
         <Dock tone="mid">
           <DockText tone="mid" title="Отправлено" note={`${who.name} ответит в «Чатах»`} />
-          <Soft tone="mid" text="Отменить" label="Отменить предложение" onPress={() => { store.recall(thing.id); onClose(); }} />
+          <Soft tone="mid" text="Отменить" label="Отменить предложение" onPress={() => { const d = store.bidOn(thing.id); if (d) store.recall(d.id); onClose(); }} />
           <Lime text="Ок" onPress={onClose} />
         </Dock>
       )}

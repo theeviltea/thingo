@@ -16,10 +16,11 @@ import { ageOf, find, findPeople, themesIn } from '@/data/search';
 import { ownerOf, useStore } from '@/data/store';
 import { cover, lead, people, themes, type Theme, type Thing } from '@/data/things';
 import { plural, sharePerson, shareThing } from '@/lib';
-import { c, ease, font, inkOn, SLOW } from '@/theme';
+import { c, ease, font, inkOn, skinOf, SLOW } from '@/theme';
 
 import { Post, useThingMenu } from './Post';
-import { ProfileHead, Saved, Stories, type Tab } from './Profile';
+import { Next } from './Around';
+import { Mark, ProfileHead, Saved, Stories, type Tab } from './Profile';
 import { OwnerFoot, ThingPage } from './ThingPage';
 import { Trade } from './Trade';
 
@@ -43,7 +44,7 @@ const inWall: Theme[] = ['mend', 'kin', 'open'];
 const after = [1, 3, 6];
 const paint: Record<Theme, { bg: string; ink: string; quiet: string }> = {
   mend: { bg: '#fcefe0', ink: c.ink, quiet: '#625d53' },
-  kin: { bg: '#1b1c19', ink: c.paper, quiet: c.quiet },
+  kin: { bg: c.cell, ink: c.paper, quiet: c.quiet },
   winters: { bg: '#fcefe0', ink: c.ink, quiet: '#625d53' },
   open: { bg: c.paper, ink: c.ink, quiet: '#625d53' },
 };
@@ -88,13 +89,14 @@ function gridPlan(n: number, w: number): Plan {
 
 type Feed = 'all' | 'mine';
 
-export function Wall({ kind, openId, from, who = '' }: { kind: Kind; openId?: string; from?: string; who?: string }) {
+export function Wall({ kind, openId, from, swap, who = '' }: { kind: Kind; openId?: string; from?: string; /** Открыть вещь сразу на обмене. */ swap?: boolean; who?: string }) {
   const { w, h, top } = useFrame();
   const store = useStore();
   const { things, mine, others, follows } = store;
   const { need } = useSheets();
   const menu = useThingMenu();
   const self = kind === 'person' && who === 'me';
+  const pin = store.me.pin;
   const still = useReducedMotion();
   const ms = still ? 0 : SLOW;
 
@@ -104,19 +106,20 @@ export function Wall({ kind, openId, from, who = '' }: { kind: Kind; openId?: st
   const [head, setHead] = useState(360);
   const pool = useMemo(() => {
     if (kind === 'explore') return others;
-    if (kind === 'home') return [...mine, ...others].sort((a, b) => ageOf(a.ago) - ageOf(b.ago));
-    return self ? mine : others.filter((t) => t.owner === who);
-  }, [kind, self, who, mine, others]);
+    // Своё в ленте видно, только пока оно свежее: проверить, как смотрится.
+    if (kind === 'home') return [...mine.filter((t) => t.ago === 'сейчас' && !t.secret), ...others].sort((a, b) => ageOf(a.ago) - ageOf(b.ago));
+    const first = self ? pin : people[who]?.fav;
+    return (self ? mine : others.filter((t) => t.owner === who)).sort((a, b) => Number(b.id === first) - Number(a.id === first));
+  }, [kind, self, who, pin, mine, others]);
   const list = useMemo(() => (kind === 'home' ? (feed === 'all' ? pool : pool.filter((t) => follows.includes(t.owner))) : find(pool, query.text, query.cat, query.theme)), [kind, feed, follows, pool, query]);
-  const folk = kind === 'explore' ? findPeople(query.text) : [];
+  const folk = kind === 'explore' ? findPeople(query.text).filter((id) => store.folk.includes(id)) : [];
   const pure = list.length === pool.length && !query.text.trim() && !query.cat && !query.theme;
   const slots = useMemo(() => slotsOf(list, kind === 'explore' && pure), [list, kind, pure]);
   const all = useMemo(() => slotsOf(pool, kind === 'explore'), [pool, kind]);
-  const [wanted, setView] = useState<Mode>(openId ? 'open' : 'wall');
+  const [wanted, setView] = useState<Mode>(openId ? (swap ? 'trade' : 'open') : 'wall');
   const [openedId, setOpenedId] = useState(openId ?? '');
   const [at, setAt] = useState(0);
   const [stage, setStage] = useState<{ show: boolean; full: boolean; y: number }>({ show: !!openId, full: !!openId, y: 0 });
-  const [sure, setSure] = useState(false);
   const scroll = useRef(0);
   const page = useRef<ScrollView>(null);
   const story = useRef<ScrollView>(null);
@@ -141,7 +144,6 @@ export function Wall({ kind, openId, from, who = '' }: { kind: Kind; openId?: st
 
   const openThing = (id: string) => {
     clearTimeout(timer.current);
-    setSure(false);
     setOpenedId(id);
     setAt(0);
     setStage({ show: true, full: false, y: scroll.current });
@@ -165,14 +167,9 @@ export function Wall({ kind, openId, from, who = '' }: { kind: Kind; openId?: st
     setAt(0);
     setView('trade');
   };
-  const drop = () => {
-    if (!cur) return;
-    if (!sure) return setSure(true);
-    setView('wall');
-    setStage({ show: false, full: false, y: 0 });
-    store.remove(cur.id);
-    store.say('Убрано');
-  };
+  const share = async () => { if (await sharePerson(self ? store.me.nick || 'me' : who, self ? store.me.name || 'Мой профиль' : people[who].name)) store.say('Ссылка скопирована'); };
+  // Вещи, которые побывали у меня и уехали дальше.
+  const gone = self ? store.gone : [];
   const up = () => page.current?.scrollTo({ y: 0, animated: !still });
   const ask = (q: Query) => {
     setQuery(q);
@@ -188,7 +185,7 @@ export function Wall({ kind, openId, from, who = '' }: { kind: Kind; openId?: st
   // Страница едет под кругами: светлое стекло на тёмной вещи терялось бы на светлых снимках.
   const high = tone === 'dark' ? 'mid' : tone;
   const ink = inkOn(high);
-  const swappable = !!cur && !own && (!!cur.open || !!store.sent[cur.id]);
+  const swappable = !!cur && !own && (!!cur.open || !!store.bidOn(cur.id));
   const fresh = store.news.filter((n) => n.fresh).length;
   const here: Place | undefined = openId ? (own ? 'me' : undefined) : kind === 'home' ? 'feed' : kind === 'explore' ? 'explore' : self ? 'me' : undefined;
   const gridOn = kind !== 'person' || tab === 'things';
@@ -203,8 +200,8 @@ export function Wall({ kind, openId, from, who = '' }: { kind: Kind; openId?: st
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         onScroll={(e) => { scroll.current = e.nativeEvent.contentOffset.y; }}
-        contentContainerStyle={{ minHeight: h, height: gridOn ? pad + wall.end + (kind === 'person' ? 120 : 190) : undefined, paddingBottom: gridOn ? 0 : 130 }}>
-        {kind === 'person' && <ProfileHead who={who} things={pool} tab={tab} onTab={setTab} onHeight={setHead} />}
+        contentContainerStyle={{ minHeight: h, height: gridOn ? pad + wall.end + (kind === 'person' ? 110 + (gone.length ? 290 : 0) : 180) : undefined, paddingBottom: gridOn ? 0 : 120 }}>
+        {kind === 'person' && <ProfileHead who={who} things={pool} tab={tab} onTab={setTab} onHeight={setHead} onShare={share} />}
         {kind === 'person' && tab === 'stories' && <Stories who={who} />}
         {self && tab === 'saved' && <Saved />}
         {folk.length > 0 && <View style={{ position: 'absolute', left: 0, right: 0, top: top + SEARCH_ROOM - 6 }}>{folk.map((id) => <PersonRow key={id} who={id} />)}</View>}
@@ -218,6 +215,7 @@ export function Wall({ kind, openId, from, who = '' }: { kind: Kind; openId?: st
               <Tap fill label={kind === 'person' ? t.name : `${t.name}, у ${ownerOf(t).of}`} disabled={!on} onPress={() => openThing(t.id)} style={{ borderRadius: round, overflow: 'hidden', backgroundColor: cover(t).bg }}>
                 <Photo shot={cover(t)} w={q.width} h={q.height} mode={tileMode} mid={restMid} glide />
                 {kind !== 'home' && <Label thing={t} small={q.width < 150} owner={kind === 'explore'} />}
+                {self && (t.secret ? <Mark icon="lock" label="Видишь только ты" /> : t.id === pin && <Mark icon="pin" label="Любимая" />)}
                 {news > 0 && <Count n={news} style={{ position: 'absolute', right: 8, top: 8 }} />}
               </Tap>
               {kind === 'home' && <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { borderRadius: round, overflow: 'hidden' }]}><Post thing={t} h={q.height} /></View>}
@@ -233,11 +231,14 @@ export function Wall({ kind, openId, from, who = '' }: { kind: Kind; openId?: st
         })}
         {gridOn && plus > 0 && (
           <View style={{ position: 'absolute', ...wall.rects[list.length], top: wall.rects[list.length].top + pad }}>
-            <Tap fill label="Новая вещь" onPress={() => router.push('/add')} style={{ borderRadius: round, backgroundColor: '#1b1c19', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Tap fill label="Новая вещь" onPress={() => router.push('/add')} style={{ borderRadius: round, backgroundColor: c.cell, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
               <Icon name="add" size={30} />
               {!list.length && <T style={{ fontFamily: font.medium }}>Добавить первую вещь</T>}
             </Tap>
           </View>
+        )}
+        {gridOn && gone.length > 0 && (
+          <View style={{ position: 'absolute', left: 0, right: 0, top: pad + wall.end + 26 }}><Next title="Уехали к другим" things={gone} skin={skinOf('dark', c.back)} owners /></View>
         )}
         {empty && (
           <View style={{ position: 'absolute', left: 0, right: 0, top: top + 84, gap: 22 }}>
@@ -245,7 +246,7 @@ export function Wall({ kind, openId, from, who = '' }: { kind: Kind; openId?: st
               <T kind="title" head style={{ textAlign: 'center', fontSize: 22, lineHeight: 27 }}>Здесь будут вещи твоих людей</T>
               <T color={c.quiet} style={{ textAlign: 'center' }}>Подпишись на того, чьи истории хочется дочитать</T>
             </View>
-            <View>{Object.keys(people).map((id) => <PersonRow key={id} who={id} />)}</View>
+            <View>{store.folk.filter((id) => others.some((t) => t.owner === id)).map((id) => <PersonRow key={id} who={id} />)}</View>
           </View>
         )}
         {/* При поиске с результатами подпись не нужна. */}
@@ -273,7 +274,7 @@ export function Wall({ kind, openId, from, who = '' }: { kind: Kind; openId?: st
             from={cur.id === openId ? from : undefined}
             rest={restMid}
             onSwap={swappable ? trade : undefined}
-            foot={own ? <OwnerFoot thing={cur} sure={sure} onDrop={drop} /> : undefined}
+            foot={own ? <OwnerFoot thing={cur} /> : undefined}
           />
         </Animated.View>
       )}
@@ -296,7 +297,9 @@ export function Wall({ kind, openId, from, who = '' }: { kind: Kind; openId?: st
         <>
           {!self && <Round tone="mid" label="Назад" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/feed'))}><Icon name="back" /></Round>}
           {self && <Round tone="mid" label="На главную" onPress={() => router.navigate('/feed')}><Eyes /></Round>}
-          <Round tone="mid" side="right" label="Поделиться профилем" onPress={async () => { if (await sharePerson(who, self ? store.me.name || 'Мой профиль' : people[who].name)) store.say('Ссылка скопирована'); }}><Icon name="share" size={22} /></Round>
+          {self
+            ? <Round tone="mid" side="right" label="Настройки" onPress={() => router.push('/settings')}><Icon name="gear" /></Round>
+            : <Round tone="mid" side="right" label="Поделиться профилем" onPress={share}><Icon name="share" size={22} /></Round>}
         </>
       )}
 
@@ -306,7 +309,7 @@ export function Wall({ kind, openId, from, who = '' }: { kind: Kind; openId?: st
           <View style={{ position: 'absolute', right: 56, top: 0, zIndex: 5 }}>
             <Round tone={high} side="right" label="Поделиться" onPress={async () => { if (await shareThing(cur.id, lead(cur).title, cur.name)) store.say('Ссылка скопирована'); }}><Icon name="share" size={22} color={ink} /></Round>
           </View>
-          <Round tone={high} side="right" label="Ещё" onPress={() => menu(cur, { onSwap: swappable && !store.sent[cur.id] ? trade : undefined, onHide: close })}><Icon name="more" color={ink} /></Round>
+          <Round tone={high} side="right" label="Ещё" onPress={() => menu(cur, { onSwap: swappable && !store.bidOn(cur.id) ? trade : undefined, onHide: close })}><Icon name="more" color={ink} /></Round>
         </Animated.View>
       )}
 

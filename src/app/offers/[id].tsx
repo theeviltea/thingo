@@ -25,16 +25,22 @@ export default function Offers() {
 
   const mine = store.mine.find((t) => t.id === id);
   const offers = mine ? store.offersFor(mine.id) : [];
-  const cur = offers[0];
+  const [taken, setTaken] = useState('');
+  // Согласился: держим ту же пару на экране, хотя из ожидающих она уже ушла.
+  const now = store.deals.find((d) => d.id === taken) ?? offers[0];
+  const cur = now && store.things.find((t) => t.id === now.theirs);
 
   const take = () => {
     buzz(true);
     x.set(withTiming(0, { duration: 200 }));
+    if (!now) return;
+    setTaken(now.id);
+    store.answer(now.id, true);
     setDeal(true);
   };
   const skip = () => {
     if (!mine || !cur) return;
-    store.skip(mine.id, cur.id);
+    store.answer(now.id, false);
     x.set(0);
     if (offers.length === 1) router.replace('/me');
   };
@@ -57,7 +63,8 @@ export default function Offers() {
   if (!mine || !cur) return <Redirect href="/me" />;
 
   const half = Math.round(h / 2);
-  const next = offers[1];
+  const after = offers.find((d) => d.id !== now.id);
+  const next = after && store.things.find((t) => t.id === after.theirs);
   const tone = deal ? 'mid' : cur.tone;
   const who = ownerOf(cur);
   const sh = deal ? half : h;
@@ -81,11 +88,11 @@ export default function Offers() {
 
       {deal ? (
         <>
-          <Round tone={cur.tone === 'light' ? 'light' : 'mid'} label="Вернуться к предложениям" onPress={() => setDeal(false)}><Icon name="back" color={cur.tone === 'light' ? c.ink : c.paper} /></Round>
+          <Round tone={cur.tone === 'light' ? 'light' : 'mid'} label="К вещи" onPress={() => (router.canGoBack() ? router.back() : router.replace('/me'))}><Icon name="back" color={cur.tone === 'light' ? c.ink : c.paper} /></Round>
           <Seam y={half} size={104}><Eyes wow width={62} /></Seam>
           <Dock tone="mid">
-            <DockText tone="mid" title="По рукам!" note={`${who.name} ждёт тебя в «Чатах»`} />
-            <Lime text="Забираю" onPress={() => { store.swap(mine.id, cur.id); router.replace({ pathname: '/t/[id]', params: { id: cur.id } }); }} />
+            <DockText tone="mid" title="По рукам!" note={'Договоритесь, где встретиться'} />
+            <Lime text="В чат" onPress={() => router.replace({ pathname: '/chat/[who]', params: { who: now.who } })} />
           </Dock>
         </>
       ) : (

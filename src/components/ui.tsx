@@ -131,23 +131,23 @@ function useKeyboard() {
 }
 
 /** Единственная плашка интерфейса. */
-export function Dock({ tone, children, column, tight }: { tone: Tone; children: ReactNode; column?: boolean; /** Пять пунктов меню: щели меньше. */ tight?: boolean }) {
+export function Dock({ tone, children, column, low, onTall }: { tone: Tone; children: ReactNode; column?: boolean; /** Сколько места занимает, когда растёт. */ onTall?: (h: number) => void; /** Меню из одних иконок: плашка ниже. */ low?: boolean }) {
   const { bottom } = useFrame();
   const keys = useKeyboard();
   return (
-    <View style={{ position: 'absolute', left: 12, right: 12, bottom: keys ? keys + 10 : bottom, zIndex: 4 }}>
-      <Glass tone={tone} radius={39} style={{ minHeight: 78, padding: 13, flexDirection: column ? 'column' : 'row', alignItems: column ? 'stretch' : 'center', gap: tight ? 2 : 8 }}>{children}</Glass>
+    <View onLayout={onTall && ((e) => onTall(Math.round(e.nativeEvent.layout.height)))} style={{ position: 'absolute', left: 12, right: 12, bottom: keys ? keys + 10 : bottom, zIndex: 4 }}>
+      <Glass tone={tone} radius={low ? 32 : 39} style={{ minHeight: low ? 64 : 78, padding: low ? 6 : 13, flexDirection: column ? 'column' : 'row', alignItems: column ? 'stretch' : 'center', gap: low ? 0 : 8 }}>{children}</Glass>
     </View>
   );
 }
 
-export function DockText({ tone, title, note, onNote }: { tone: Tone; title: string; note?: string; onNote?: () => void }) {
+export function DockText({ tone, title, note, full, onNote }: { tone: Tone; title: string; note?: string; /** Пояснение целиком: перед тем, что нельзя вернуть. */ full?: boolean; onNote?: () => void }) {
   const ink = inkOn(tone);
   return (
     <View style={{ flex: 1, minWidth: 0, paddingLeft: 8, gap: 3 }}>
       <T kind="title" color={ink} lines={2} head>{title}</T>
       {!!note && (
-        <Text numberOfLines={2} onPress={onNote} role={onNote ? 'link' : undefined} style={[kinds.note, { color: ink, opacity: 0.86, userSelect: 'none', textDecorationLine: onNote ? 'underline' : 'none' }]}>{note}</Text>
+        <Text numberOfLines={full ? undefined : 2} onPress={onNote} role={onNote ? 'link' : undefined} style={[kinds.note, { color: ink, opacity: 0.86, userSelect: 'none', textDecorationLine: onNote ? 'underline' : 'none' }]}>{note}</Text>
       )}
     </View>
   );

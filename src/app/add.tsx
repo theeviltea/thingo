@@ -7,41 +7,47 @@ import { Fade } from '@/components/Fade';
 import { useFrame } from '@/components/Frame';
 import { Glass } from '@/components/Glass';
 import { Cover, Haze } from '@/components/Photo';
+import { useSheets } from '@/components/Sheets';
 import { Shutter } from '@/components/Shutter';
 import { Chip, Icon, Lime, Round, T, Tap } from '@/components/ui';
 import { guessCat } from '@/data/search';
 import { useStore } from '@/data/store';
+import { sampleTwo } from '@/data/mark';
 import { cats, cover, sample, type Cat, type Shot } from '@/data/things';
 import { clamp, manyFromGallery } from '@/lib';
 import { c, font } from '@/theme';
 
 const MAX = 20;
+const nowYear = new Date().getFullYear();
 
 /** С чего начать, если в голове пусто. */
 const starts = ['Откуда она у меня', 'Где мы побывали', 'Что с ней случилось', 'Почему не отдам'];
 
-const nowYear = new Date().getFullYear();
 const years = Array.from({ length: 40 }, (_, k) => nowYear - 1 - k);
 
 /**
- * Один экран на два случая: новая вещь (снимок и название, история по желанию)
- * и новая история про свою вещь (`thing`).
+ * Один экран на три случая: новая вещь (снимок и название, история по желанию),
+ * новая история про свою вещь (`thing`) и правка старой (`story`).
  */
 export default function Add() {
-  const { thing: id } = useLocalSearchParams<{ thing?: string }>();
+  const { thing: id, story } = useLocalSearchParams<{ thing?: string; story?: string }>();
   const { w, h, top, bottom } = useFrame();
   const store = useStore();
   const about = store.mine.find((t) => t.id === id);
   const fresh = !about;
+  const old = about?.stories.find((s) => s.id === story);
+  const { sure } = useSheets();
+  // Камеру из примеров обжитой уже показал, у него в запасе шлем.
+  const demo = store.account === 'home' ? sampleTwo : sample;
 
-  const [shots, setShots] = useState<Shot[]>([]);
+  const [shots, setShots] = useState<Shot[]>(old?.shots ?? []);
   const [isSample, setIsSample] = useState(false);
   const [name, setName] = useState('');
   const [picked, setPicked] = useState<Cat | null>(null);
   const [tell, setTell] = useState(!fresh);
-  const [title, setTitle] = useState('');
-  const [text, setText] = useState('');
-  const [year, setYear] = useState<number | undefined>(undefined);
+  const [title, setTitle] = useState(old?.title ?? '');
+  const [text, setText] = useState(old?.text ?? '');
+  const [year, setYear] = useState<number | undefined>(old && old.year !== nowYear ? old.year : undefined);
   const nameRef = useRef<TextInput>(null);
 
   const guess = name.trim() ? guessCat(name) : null;
@@ -58,20 +64,26 @@ export default function Add() {
       return nameRef.current?.focus();
     }
     if (!fresh && !title.trim()) return store.say('Нужна хотя бы одна строка');
-    store.login();
+    store.login('new');
     store.finishStart();
     const draft = { title, text, shots, year };
+    if (about && old) {
+      store.rewrite(about.id, old.id, { ...draft, year: year ?? nowYear });
+      store.say('Сохранено');
+      return close();
+    }
     store.say(about ? 'История на месте' : 'Вещь на месте');
     if (about) {
       store.tell(about.id, draft);
       // Страница вещи уже под нами и сама доедет до новой истории.
       if (router.canGoBack()) return router.back();
     }
-    const to = about?.id ?? store.add({ name, cat: cat ?? undefined, sample: isSample ? sample : undefined }, draft).id;
+    const to = about?.id ?? store.add({ name, cat: cat ?? undefined, sample: isSample ? demo : undefined }, draft).id;
     router.replace({ pathname: '/t/[id]', params: { id: to } });
   };
 
-  if (!shots.length) {
+  // Историю без снимков править можно, начинать с неё нельзя.
+  if (!shots.length && !old) {
     return (
       <View style={{ width: w, height: h }}>
         <Haze shot={cover(about ?? store.active ?? store.others[1])} />
@@ -80,7 +92,7 @@ export default function Add() {
           {!about && <T style={{ textAlign: 'center', fontSize: 17, lineHeight: 24 }}>{'Часы, книга, ботинки, машина.\nПодойдёт любая'}</T>}
         </View>
         <Round tone="mid" label="Закрыть" onPress={close}><Icon name="close" /></Round>
-        <Shutter demo={fresh && !store.mine.some((t) => t.id === sample.id)} onSnap={(s) => { setShots(s.shots); setIsSample(!!s.sample); if (s.sample) setName(sample.name); }} />
+        <Shutter demo={fresh && !store.mine.some((t) => t.id === demo.id) ? demo : undefined} onSnap={(s) => { setShots(s.shots); setIsSample(!!s.sample); if (s.sample) setName(demo.name); }} />
       </View>
     );
   }
@@ -93,7 +105,7 @@ export default function Add() {
         <Fade color={c.back} to="bottom" stops={[[0, 20], [1, 96]]} style={{ top: 0, bottom: 0 }} />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top + 64, paddingBottom: bottom + 110, gap: 22 }}>
-        <Shots shots={shots} tall={tall} onDrop={(k) => setShots((all) => all.filter((_, n) => n !== k))} onMore={more} />
+        <Shots shots={shots} tall={tall} free={!!old && (about?.stories.filter((s) => s.shots.length).length ?? 0) > 1} onDrop={(k) => setShots((all) => all.filter((_, n) => n !== k))} onMore={more} />
 
         {fresh && (
           <>
@@ -163,7 +175,7 @@ export default function Add() {
               <T color={c.quiet} style={{ paddingHorizontal: 20, fontFamily: font.medium }}>Когда это было</T>
               <Row>
                 <Chip text="Сейчас" on={year === undefined} onPress={() => setYear(undefined)} />
-                {years.map((y) => <Chip key={y} text={String(y)} on={year === y} onPress={() => setYear(y)} />)}
+                {[...years].sort((a, b) => Number(b === old?.year) - Number(a === old?.year)).map((y) => <Chip key={y} text={String(y)} on={year === y} onPress={() => setYear(y)} />)}
               </Row>
             </View>
           </>
@@ -171,9 +183,15 @@ export default function Add() {
       </ScrollView>
 
       <Round tone="mid" label="Закрыть" onPress={close}><Icon name="close" /></Round>
+      {about && old && (
+        <Round tone="mid" side="right" label="Удалить историю" onPress={() => {
+          if (old.shots.length && about.stories.filter((s) => s.shots.length).length < 2) return store.say('Это единственный снимок вещи');
+          sure({ title: 'Удалить историю?', note: 'Сама вещь останется', yes: 'Удалить', go: () => { store.drop(about.id, old.id); store.say('Удалено'); close(); } });
+        }}><Icon name="trash" size={22} /></Round>
+      )}
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingTop: 40, paddingBottom: bottom + 4 }}>
         <Fade color={c.back} stops={[[1, 50], [0, 100]]} style={{ top: 0, bottom: 0 }} />
-        <Lime text={!store.telegram ? 'Войти через Telegram' : fresh ? 'Готово' : 'Рассказать'} icon={store.telegram ? undefined : 'telegram'} wide onPress={save} />
+        <Lime text={!store.telegram ? 'Войти через Telegram' : fresh || old ? 'Готово' : 'Рассказать'} icon={store.telegram ? undefined : 'telegram'} wide onPress={save} />
       </View>
     </Animated.View>
   );
@@ -184,14 +202,14 @@ const ghost = 'rgba(250,249,245,.62)';
 const lines = (n: number) => (Platform.OS === 'web' ? ({ rows: n } as object) : {});
 const plain = { color: c.paper, padding: 0, outlineWidth: 0, outlineStyle: 'solid', outlineColor: 'transparent', textAlignVertical: 'top' } as const;
 
-function Shots({ shots, tall, onDrop, onMore }: { shots: Shot[]; tall: number; onDrop: (k: number) => void; onMore: () => void }) {
+function Shots({ shots, tall, free, onDrop, onMore }: { shots: Shot[]; tall: number; /** Можно убрать и последний: у вещи есть другие снимки. */ free?: boolean; onDrop: (k: number) => void; onMore: () => void }) {
   const { w } = useFrame();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 12 }}>
       {shots.map((s, k) => (
         <View key={k}>
           <Cover shot={s} w={Math.round(clamp((tall * s.w) / s.h, 130, w - 90))} h={tall} radius={22} alt={`Снимок ${k + 1}`} />
-          {shots.length > 1 && (
+          {(shots.length > 1 || free) && (
             <View style={{ position: 'absolute', right: 6, top: 6 }}>
               <Tap label={`Убрать снимок ${k + 1}`} onPress={() => onDrop(k)}>
                 <Glass tone="mid" radius={18} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} /></Glass>

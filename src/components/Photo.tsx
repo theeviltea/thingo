@@ -5,6 +5,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { cover as coverOf, type Shot, type Thing } from '@/data/things';
+import { useStore } from '@/data/store';
 import { place } from '@/lib';
 import { ease, SLOW } from '@/theme';
 
@@ -20,11 +21,13 @@ type Props = {
   /** Плавно переезжать между кадрами. */
   glide?: boolean;
   hidden?: boolean;
+  /** Смотрят именно на эту вещь: видео идёт, даже если в ленте оно выключено. */
+  watch?: boolean;
   alt?: string;
 };
 
 /** Фото или видео вещи, кадрированное под прямоугольник w×h. Родитель обрезает края. */
-export function Photo({ shot, w, h, mode, mid, cover, glide, hidden, alt }: Props) {
+export function Photo({ shot, w, h, mode, mid, cover, glide, hidden, watch, alt }: Props) {
   const still = useReducedMotion();
   const box = place(shot, shot[mode] ?? (mode === 'tile' ? shot.half : undefined) ?? shot.full, w, h, mid, cover);
   return (
@@ -35,7 +38,7 @@ export function Photo({ shot, w, h, mode, mid, cover, glide, hidden, alt }: Prop
         box,
         { transitionProperty: glide ? ['left', 'top', 'width', 'height', 'opacity'] : ['opacity'], transitionDuration: still ? 0 : SLOW, transitionTimingFunction: ease },
       ]}>
-      {shot.video ? <Clip shot={shot} play={!hidden} /> : <Image source={shot.src} alt={alt} accessible={!!alt} contentFit="fill" draggable={false} style={StyleSheet.absoluteFill} />}
+      {shot.video ? <Clip shot={shot} play={!hidden} watch={watch} /> : <Image source={shot.src} alt={alt} accessible={!!alt} contentFit="fill" draggable={false} style={StyleSheet.absoluteFill} />}
     </Animated.View>
   );
 }
@@ -43,7 +46,9 @@ export function Photo({ shot, w, h, mode, mid, cover, glide, hidden, alt }: Prop
 /** require('x.mp4') на телефоне даёт число, на вебе строку с адресом, а галерея даёт { uri }. */
 const videoSource = ({ src }: Shot) => (typeof src === 'object' ? (src.uri ?? null) : (src as number | string));
 
-function Clip({ shot, play }: { shot: Shot; play: boolean }) {
+function Clip({ shot, play: ask, watch }: { shot: Shot; play: boolean; watch?: boolean }) {
+  const { video } = useStore().prefs;
+  const play = ask && (video || !!watch);
   const player = useVideoPlayer(videoSource(shot), (p) => {
     p.loop = true;
     p.muted = true;
@@ -56,7 +61,7 @@ function Clip({ shot, play }: { shot: Shot; play: boolean }) {
     <>
       {shot.poster && <Image source={shot.poster} contentFit="cover" style={StyleSheet.absoluteFill} />}
       {/* Размер явно: на вебе тег video сам по краям не растягивается. */}
-      <VideoView player={player} nativeControls={false} playsInline contentFit="cover" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }} />
+      {(play || !shot.poster) && <VideoView player={player} nativeControls={false} playsInline contentFit="cover" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }} />}
     </>
   );
 }

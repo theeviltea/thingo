@@ -9,14 +9,15 @@ import { Fade } from '@/components/Fade';
 import { useFrame } from '@/components/Frame';
 import { Glass } from '@/components/Glass';
 import { CommentRow } from '@/components/CommentRow';
+import { NAV } from '@/components/Nav';
 import { Cover, Face, Photo, type Mode } from '@/components/Photo';
 import { useSheets } from '@/components/Sheets';
 import { Follow, Reactions } from '@/components/Social';
-import { Icon, Switch, T, Tap } from '@/components/ui';
+import { Count, Icon, Switch, T, Tap } from '@/components/ui';
 import { twinsOf } from '@/data/search';
 import { ownerOf, personOf, useStore } from '@/data/store';
 import { cover, inTheme, lead, themes, told, whenOf, type Shot, type Story, type Thing } from '@/data/things';
-import { clamp } from '@/lib';
+import { bids, clamp } from '@/lib';
 import { c, font, inkOn, skinOf, type Skin } from '@/theme';
 
 import { Next } from './Around';
@@ -56,6 +57,7 @@ export function ThingPage({ thing, w, h, mode, live, at, onAt, scroller, from, r
   const who = ownerOf(thing);
   const face = own ? store.me.face : who.face;
   const talks = thing.comments ?? [];
+  const closed = own && store.prefs.talk === 'none';
   // Рассказ с самого начала: хранится от свежих, читается от первой.
   const line = [...thing.stories].reverse().filter((s) => s.title || s.swap);
   const shown = clamp(at, 0, first.shots.length - 1);
@@ -79,7 +81,7 @@ export function ThingPage({ thing, w, h, mode, live, at, onAt, scroller, from, r
   // Имя, хозяин и реакции целиком на первом экране, под ними видно, что начинаются истории.
   const [headH, setHeadH] = useState(160);
   const peek = screen < 720 ? 24 : 92;
-  const lift = bottom + 78 + headH + peek;
+  const lift = bottom + NAV + headH + peek;
   // Ушли вглубь: под кругами темнеет, чтобы слова не спорили с кнопками.
   const [deep, setDeep] = useState(false);
   const target = line.some((s) => s.id === store.fresh) ? store.fresh : from;
@@ -88,7 +90,7 @@ export function ThingPage({ thing, w, h, mode, live, at, onAt, scroller, from, r
     if (!target || jumped.current === target) return;
     jumped.current = target;
     if (target === store.fresh) store.readFresh();
-    scroller.current?.scrollTo({ y: h - bottom - 78 - peek + y - top, animated: false });
+    scroller.current?.scrollTo({ y: h - bottom - NAV - peek + y - top, animated: false });
   };
 
   return (
@@ -97,7 +99,7 @@ export function ThingPage({ thing, w, h, mode, live, at, onAt, scroller, from, r
       <GestureDetector gesture={side} touchAction="pan-y">
         <View style={{ width: w, height: h, overflow: 'hidden', backgroundColor: first.shots[shown].bg }}>
           {first.shots.map((s, k) => (
-            <Photo key={k} shot={s} w={w} h={h} mode={mode} glide mid={mode === 'full' ? (rest !== undefined && h < screen ? rest : screen * 0.42) : undefined} hidden={k !== shown} alt={k === shown ? thing.name : undefined} />
+            <Photo key={k} shot={s} w={w} h={h} mode={mode} glide mid={mode === 'full' ? (rest !== undefined && h < screen ? rest : screen * 0.42) : undefined} hidden={k !== shown} watch={live} alt={k === shown ? thing.name : undefined} />
           ))}
           {live && (
             <>
@@ -128,7 +130,7 @@ export function ThingPage({ thing, w, h, mode, live, at, onAt, scroller, from, r
                   {face && <Face shot={face} size={44} />}
                   <View>
                     <T color={skin.ink} style={{ fontFamily: font.medium, fontSize: 16, lineHeight: 20 }}>{own ? store.me.name || 'Ты' : who.name}</T>
-                    <T kind="note" color={skin.soft}>{thing.ago && w >= 380 ? `Хозяин вещи, ${thing.ago}` : 'Хозяин вещи'}</T>
+                    <T kind="note" color={skin.soft}>{thing.secret ? 'Видишь только ты' : thing.ago && w >= 380 ? `Хозяин вещи, ${thing.ago}` : 'Хозяин вещи'}</T>
                   </View>
                 </Tap>
               </View>
@@ -159,11 +161,11 @@ export function ThingPage({ thing, w, h, mode, live, at, onAt, scroller, from, r
           <View style={{ gap: 20 }}>
             <Title text="Комментарии" n={talks.length} skin={skin} />
             {talks.length > 0 && <View style={{ paddingHorizontal: 20, gap: 20 }}>{talks.slice(-2).map((m) => <CommentRow key={m.id} c={m} owner={thing.owner} skin={skin} />)}</View>}
-            <View style={{ paddingHorizontal: 20 }}>
+            {closed ? <T color={skin.quiet} style={{ paddingHorizontal: 20 }}>Ты закрыл комментарии в настройках</T> : <View style={{ paddingHorizontal: 20 }}>
               <Tap label="Открыть комментарии" onPress={() => talk(thing.id)} style={{ height: 48, paddingHorizontal: 18, borderRadius: 24, justifyContent: 'center', backgroundColor: skin.line }}>
                 <T color={skin.soft} style={{ fontSize: 16, lineHeight: 21 }}>{talks.length > 2 ? `Все ${talks.length}. Спросить или ответить` : own ? (talks.length ? 'Ответить' : 'Пока никто не спрашивал') : 'Спроси или скажи'}</T>
               </Tap>
-            </View>
+            </View>}
           </View>
 
           <Next title={`Есть не только у ${own ? 'тебя' : who.of}`} things={same} skin={skin} owners />
@@ -192,6 +194,7 @@ const RAIL = 48;
 /** Одна история на линии времени. `bare`: её единственный снимок уже стоит на первом экране. */
 function Chapter({ story, bare, last, thing, skin, w }: { story: Story; bare: boolean; last: boolean; thing: Thing; skin: Skin; w: number }) {
   const foreign = story.by !== thing.owner;
+  const { big } = useStore().prefs;
   return (
     <View style={{ paddingBottom: last ? 0 : 44 }}>
       {!last && <View pointerEvents="none" style={{ position: 'absolute', left: 25, top: 18, bottom: -6, width: 2, backgroundColor: skin.line }} />}
@@ -200,7 +203,7 @@ function Chapter({ story, bare, last, thing, skin, w }: { story: Story; bare: bo
         <View style={{ paddingLeft: RAIL, paddingRight: 20, gap: 7 }}>
           <T color={skin.quiet} style={{ fontFamily: font.medium, lineHeight: 20 }}>{foreign ? `${story.by === 'me' ? 'Ты' : personOf(story.by).name}, ${whenOf(story).toLowerCase()}` : whenOf(story)}</T>
           <T kind="hero" head color={skin.ink} style={{ fontSize: 23, lineHeight: 28, letterSpacing: -0.6 }}>{story.title}</T>
-          {!!story.text && <T color={skin.soft} style={{ fontSize: 17, lineHeight: 25 }}>{story.text}</T>}
+          {!!story.text && <T color={skin.soft} style={big ? { fontSize: 20, lineHeight: 29 } : { fontSize: 17, lineHeight: 25 }}>{story.text}</T>}
           {story.swap && <T color={skin.soft} style={{ fontSize: 17, lineHeight: 25 }}>{`Обмен с ${personOf(story.swap.to).by}. Взамен уехала вещь «${story.swap.name}».`}</T>}
         </View>
         {story.swap ? <Pair story={story} thing={thing} w={w} /> : !bare && story.shots.length > 0 && <Film shots={story.shots} w={w} left={RAIL} alt={thing.name} />}
@@ -212,14 +215,14 @@ function Chapter({ story, bare, last, thing, skin, w }: { story: Story; bare: bo
 /** Обмен тихий: строка на странице, а не призыв в плашке. */
 function Swap({ thing, skin, onPress }: { thing: Thing; skin: Skin; onPress: () => void }) {
   const store = useStore();
-  const sent = !!store.sent[thing.id];
+  const sent = store.bidOn(thing.id);
   const who = ownerOf(thing);
   return (
     <View style={{ marginHorizontal: 20, paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: skin.line, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <Icon name="swap" color={skin.ink} />
-      <T color={skin.ink} style={{ flex: 1, fontFamily: font.medium }}>{sent ? `${who.name} думает над обменом` : `${who.name} не против обмена`}</T>
-      <Tap label={sent ? 'Отменить предложение' : 'Предложить обмен'} onPress={() => { if (!sent) return onPress(); store.recall(thing.id); store.say('Предложение отменено'); }} style={{ height: 44, justifyContent: 'center' }}>
-        <T color={skin.ink} style={{ fontFamily: font.medium, textDecorationLine: 'underline' }}>{sent ? 'Отменить' : 'Предложить'}</T>
+      <T color={skin.ink} style={{ flex: 1, fontFamily: font.medium }}>{sent ? (sent.state === 'yes' ? 'По рукам, осталось встретиться' : `${who.name} думает над обменом`) : `${who.name} не против обмена`}</T>
+      <Tap label={sent ? 'Открыть переписку' : 'Предложить обмен'} onPress={() => (sent ? router.push({ pathname: '/chat/[who]', params: { who: thing.owner } }) : onPress())} style={{ height: 44, justifyContent: 'center' }}>
+        <T color={skin.ink} style={{ fontFamily: font.medium, textDecorationLine: 'underline' }}>{sent ? 'В чат' : 'Предложить'}</T>
       </Tap>
     </View>
   );
@@ -256,21 +259,34 @@ function Pair({ story, thing, w }: { story: Story; thing: Thing; w: number }) {
   );
 }
 
-/** Настройки своей вещи внизу её страницы. */
-export function OwnerFoot({ thing, sure, onDrop }: { thing: Thing; sure: boolean; onDrop: () => void }) {
+/** Низ своей вещи: предложения, обмен, правка. */
+export function OwnerFoot({ thing }: { thing: Thing }) {
   const store = useStore();
   const skin = skinOf(thing.tone, cover(thing).bg);
+  const offers = store.offersFor(thing.id).length;
+  const row = { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 72, borderBottomWidth: 1, borderColor: skin.line } as const;
+  const words = (title: string, note: string) => (
+    <View style={{ flex: 1, gap: 2 }}>
+      <T color={skin.ink} style={{ fontFamily: font.medium, fontSize: 17, lineHeight: 22 }}>{title}</T>
+      <T kind="note" color={skin.quiet}>{note}</T>
+    </View>
+  );
   return (
     <View style={{ marginHorizontal: 20, borderTopWidth: 1, borderColor: skin.line }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 18, borderBottomWidth: 1, borderColor: skin.line }}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <T color={skin.ink} style={{ fontFamily: font.medium, fontSize: 17, lineHeight: 22 }}>Можно меняться</T>
-          <T kind="note" color={skin.quiet}>Другие смогут предложить взамен свою вещь</T>
-        </View>
+      {offers > 0 && (
+        <Tap label={`${bids(offers)} обмена`} onPress={() => router.push({ pathname: '/offers/[id]', params: { id: thing.id } })} style={row}>
+          {words(`${bids(offers)} обмена`, 'Листай и выбирай')}
+          <Count n={offers} />
+          <Icon name="chevron" size={20} color={skin.quiet} />
+        </Tap>
+      )}
+      <View style={row}>
+        {words('Можно меняться', 'Другие смогут предложить взамен свою вещь')}
         <Switch label="Можно меняться" on={!!thing.open} onChange={(v) => store.setOpen(thing.id, v)} ink={skin.ink} />
       </View>
-      <Tap label={sure ? 'Точно убрать?' : 'Убрать вещь'} onPress={onDrop} style={{ height: 58, justifyContent: 'center' }}>
-        <T color={sure ? c.ink : skin.quiet} style={[{ fontFamily: font.medium, fontSize: 17, lineHeight: 22, alignSelf: 'flex-start' }, sure && { backgroundColor: c.paper, borderRadius: 12, overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 6 }]}>{sure ? 'Точно убрать?' : 'Убрать вещь'}</T>
+      <Tap label="Изменить вещь" onPress={() => router.push({ pathname: '/edit/[id]', params: { id: thing.id } })} style={row}>
+        {words('Изменить вещь', 'Название, обложка, истории, кто видит')}
+        <Icon name="chevron" size={20} color={skin.quiet} />
       </Tap>
     </View>
   );

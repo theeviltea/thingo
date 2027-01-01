@@ -22,6 +22,7 @@ export function useThingMenu() {
     if (more.share) items.push({ text: 'Поделиться', icon: 'share', go: async () => { if (await shareThing(t.id, lead(t).title, t.name)) store.say('Ссылка скопирована'); } });
     if (own) {
       items.push({ text: 'Дописать историю', icon: 'edit', go: () => router.push({ pathname: '/add', params: { thing: t.id } }) });
+      items.push({ text: 'Изменить вещь', icon: 'gear', go: () => router.push({ pathname: '/edit/[id]', params: { id: t.id } }) });
       items.push({ text: 'Карточка для сторис', icon: 'image', go: () => router.push({ pathname: '/story/[id]', params: { id: t.id } }) });
     } else {
       items.push({ text: 'Написать хозяину', icon: 'chat', go: () => need(`${who.name} ответит в «Чатах»`, () => router.push({ pathname: '/chat/[who]', params: { who: t.owner, thing: t.id } })) });

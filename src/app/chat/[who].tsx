@@ -2,7 +2,7 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 
 import { useStore } from '@/data/store';
 import { people } from '@/data/things';
-import { Chat } from '@/features/Chats';
+import { Chat } from '@/features/Chat';
 
 /** Переписка с человеком. `thing`: вещь, с которой начали разговор. */
 export default function ChatWith() {
