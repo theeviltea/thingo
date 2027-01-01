@@ -1,18 +1,19 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { Platform, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { c } from '@/theme';
+import { c, font } from '@/theme';
 
 /** Размер экрана приложения. На широком вебе это телефон 390×844 по центру. */
 type Size = { w: number; h: number; top: number; bottom: number };
 const Ctx = createContext<Size>({ w: 390, h: 844, top: 16, bottom: 14 });
 export const useFrame = () => useContext(Ctx);
 
-export function Frame({ children }: { children: ReactNode }) {
+/** `free`: экран во всё окно, без телефона. Так открывается выбор версий. */
+export function Frame({ free, title, onOut, children }: { free?: boolean; /** Какая версия открыта. */ title?: string; onOut?: () => void; children: ReactNode }) {
   const win = useWindowDimensions();
   const inset = useSafeAreaInsets();
-  const desk = Platform.OS === 'web' && win.width > 520;
+  const desk = Platform.OS === 'web' && win.width > 520 && !free;
   const w = desk ? 390 : win.width;
   const h = desk ? Math.min(844, win.height - 32) : win.height;
   const size = useMemo(
@@ -21,9 +22,15 @@ export function Frame({ children }: { children: ReactNode }) {
   );
   return (
     <View style={{ flex: 1, backgroundColor: desk ? '#1c1d1a' : c.back, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: w, height: h, overflow: 'hidden', borderRadius: desk ? 44 : 0, backgroundColor: c.back }}>
+      <View style={{ width: w, height: h, overflow: 'hidden', borderRadius: desk ? 44 : 0, backgroundColor: c.back, boxShadow: desk ? '0 0 0 1px #33352f' : undefined }}>
         <Ctx.Provider value={size}>{children}</Ctx.Provider>
       </View>
+      {desk && win.width > 860 && onOut && (
+        <Pressable role="link" aria-label="Все версии" onPress={onOut} style={{ position: 'absolute', left: 28, top: 24, paddingVertical: 10 }}>
+          <Text style={{ fontFamily: font.medium, fontSize: 15, lineHeight: 20, color: c.paper }}>Все версии</Text>
+          <Text style={{ fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: c.quiet }}>Сейчас открыта {title}</Text>
+        </Pressable>
+      )}
     </View>
   );
 }

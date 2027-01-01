@@ -14,7 +14,7 @@ import { PersonRow } from '@/components/Social';
 import { Count, Eyes, Icon, Round, T, Tap } from '@/components/ui';
 import { ageOf, find, findPeople, themesIn } from '@/data/search';
 import { ownerOf, useStore } from '@/data/store';
-import { cover, lead, people, themes, type Theme, type Thing } from '@/data/things';
+import { cover, lead, people, themes, type Cat, type Theme, type Thing } from '@/data/things';
 import { plural, sharePerson, shareThing } from '@/lib';
 import { c, ease, font, inkOn, skinOf, SLOW } from '@/theme';
 
@@ -89,7 +89,7 @@ function gridPlan(n: number, w: number): Plan {
 
 type Feed = 'all' | 'mine';
 
-export function Wall({ kind, openId, from, swap, who = '' }: { kind: Kind; openId?: string; from?: string; /** Открыть вещь сразу на обмене. */ swap?: boolean; who?: string }) {
+export function Wall({ kind, openId, from, swap, who = '', cat }: { kind: Kind; openId?: string; from?: string; /** Открыть вещь сразу на обмене. */ swap?: boolean; who?: string; /** Открыть обзор сразу на категории. */ cat?: Cat }) {
   const { w, h, top } = useFrame();
   const store = useStore();
   const { things, mine, others, follows } = store;
@@ -100,7 +100,7 @@ export function Wall({ kind, openId, from, swap, who = '' }: { kind: Kind; openI
   const still = useReducedMotion();
   const ms = still ? 0 : SLOW;
 
-  const [query, setQuery] = useState<Query>(noQuery);
+  const [query, setQuery] = useState<Query>(cat ? { ...noQuery, cat } : noQuery);
   const [feed, setFeed] = useState<Feed>('all');
   const [tab, setTab] = useState<Tab>('things');
   const [head, setHead] = useState(360);

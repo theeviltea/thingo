@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 
 import { useFrame } from '@/components/Frame';
 import { Nav } from '@/components/Nav';
-import { Eyes, Round } from '@/components/ui';
+import { Eyes, Round, T, Tap } from '@/components/ui';
 import { useStore } from '@/data/store';
 import { Blank } from '@/features/Chats';
 import { Wall } from '@/features/Wall';
@@ -16,12 +16,15 @@ export default function Me() {
 
 /** Ещё не вошёл: одна причина войти и одна кнопка. */
 function Guest() {
-  const { w, h } = useFrame();
+  const { w, h, top } = useFrame();
   const store = useStore();
   return (
     <View style={{ width: w, height: h, backgroundColor: c.back }}>
       <Blank title="Здесь твои вещи" text="Войди, и всё, что ты показывал и сохранял, вернётся на место" button="Войти через Telegram" onPress={() => { store.login(); store.finishStart(); }} />
       <Round tone="mid" label="На главную" onPress={() => router.navigate('/feed')}><Eyes /></Round>
+      <View style={{ position: 'absolute', right: 8, top }}>
+        <Tap label="Другие версии" onPress={() => router.dismissTo('/')} style={{ height: 48, paddingHorizontal: 12, justifyContent: 'center' }}><T style={{ fontSize: 15, lineHeight: 20, color: c.quiet }}>Другие версии</T></Tap>
+      </View>
       <Nav here="me" />
     </View>
   );

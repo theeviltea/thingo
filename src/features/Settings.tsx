@@ -55,10 +55,11 @@ export function Settings() {
         <Row title="О THINGO" onPress={go('about')}><Eyes width={24} /></Row>
       </Group>
 
-      <Group title="Для показа" note="Этой группы не будет в настоящем приложении. Она нужна, чтобы посмотреть оба состояния">
+      <Group title="Для показа" note="Этой группы не будет в настоящем приложении. Она нужна, чтобы посмотреть оба состояния и другие версии">
         {store.account === 'home'
           ? <Row icon="user" title="Зайти новичком" note="Пустой профиль, первые вещи и первые подписчики" quiet onPress={() => { store.enter('new'); router.navigate('/me'); store.say('Теперь ты Илья, новичок'); }} />
           : <Row icon="user" title="Зайти в обжитой профиль" note="Вещи, переписки и обмены на ходу" quiet onPress={() => { store.enter('home'); router.navigate('/me'); store.say('Теперь ты Марк'); }} />}
+        <Row icon="grid" title="Другие версии" note="Вернуться к выбору" quiet onPress={() => router.dismissTo('/')} />
       </Group>
 
       <Group>
