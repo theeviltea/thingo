@@ -1,0 +1,176 @@
+import { useState, type ReactNode } from 'react';
+import { Pressable, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { SvgXml } from 'react-native-svg';
+
+import { icons, type IconName } from '@/icons/icons';
+import { logos } from '@/icons/logos';
+import { buzz } from '@/lib';
+import { c, ease, font, inkOn, softOn, type Tone } from '@/theme';
+
+import { useFrame } from './Frame';
+import { Glass } from './Glass';
+
+const kinds = {
+  hero: { fontFamily: font.semi, fontSize: 30, lineHeight: 34, letterSpacing: -0.75 },
+  title: { fontFamily: font.semi, fontSize: 19, lineHeight: 23, letterSpacing: -0.19 },
+  body: { fontFamily: font.regular, fontSize: 15, lineHeight: 21 },
+  note: { fontFamily: font.regular, fontSize: 13, lineHeight: 17 },
+  button: { fontFamily: font.semi, fontSize: 16, lineHeight: 20 },
+} satisfies Record<string, TextStyle>;
+
+export function T({ kind = 'body', color = c.paper, style, lines, head, children }: { kind?: keyof typeof kinds; color?: string; style?: StyleProp<TextStyle>; lines?: number; head?: boolean; children: ReactNode }) {
+  return (
+    <Text numberOfLines={lines} role={head ? 'heading' : undefined} style={[kinds[kind], { color, userSelect: 'none' }, style]}>
+      {children}
+    </Text>
+  );
+}
+
+/** SVG в обёртке: на вебе голый svg уходит под стекло, а в строке может сжаться. */
+function Art({ xml, width, height }: { xml: string; width: number; height: number }) {
+  return (
+    <View aria-hidden pointerEvents="none" style={{ width, height, flexShrink: 0 }}>
+      <SvgXml xml={xml} width={width} height={height} />
+    </View>
+  );
+}
+
+export function Icon({ name, size = 24, color = c.paper }: { name: IconName; size?: number; color?: string }) {
+  return (
+    <Art
+      width={size}
+      height={size}
+      xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="${icons[name]}" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+    />
+  );
+}
+
+export function Eyes({ light, wow, width = 32 }: { light?: boolean; wow?: boolean; width?: number }) {
+  return <Art xml={wow ? logos.wowDark : light ? logos.eyesLight : logos.eyesDark} width={width} height={(width * 100) / 140} />;
+}
+
+export function Wordmark({ light, width = 118 }: { light?: boolean; width?: number }) {
+  return <Art xml={light ? logos.wordLight : logos.wordDark} width={width} height={(width * 124) / 214} />;
+}
+
+/** Любое нажатие: чуть сжимается под пальцем. */
+export function Tap({ label, onPress, style, children, ...rest }: Omit<PressableProps, 'style' | 'children'> & { label?: string; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
+  const [down, setDown] = useState(false);
+  return (
+    <Pressable
+      role="button"
+      aria-label={label}
+      onPressIn={() => setDown(true)}
+      onPressOut={() => setDown(false)}
+      onPress={(e) => {
+        buzz();
+        onPress?.(e);
+      }}
+      {...rest}>
+      <Animated.View style={[{ transform: [{ scale: down ? 0.95 : 1 }], transitionProperty: 'transform', transitionDuration: 160, transitionTimingFunction: ease }, style]}>{children}</Animated.View>
+    </Pressable>
+  );
+}
+
+export function Lime({ text, icon, onPress, wide }: { text?: string; icon?: IconName; onPress: () => void; wide?: boolean; label?: string }) {
+  return (
+    <Tap
+      label={text}
+      onPress={onPress}
+      style={{ height: 52, minWidth: 52, paddingHorizontal: text ? 19 : 0, borderRadius: 26, backgroundColor: c.lime, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, width: wide ? '100%' : undefined }}>
+      {icon && <Icon name={icon} color={c.ink} size={text ? 22 : 24} />}
+      {text && <T kind="button" color={c.ink} lines={1}>{text}</T>}
+    </Tap>
+  );
+}
+
+export function Soft({ tone, icon, text, label, onPress }: { tone: Tone; icon?: IconName; text?: string; label: string; onPress: () => void }) {
+  return (
+    <Tap label={label} onPress={onPress} style={{ height: 52, minWidth: 52, paddingHorizontal: text ? 16 : 0, borderRadius: 26, backgroundColor: softOn(tone), alignItems: 'center', justifyContent: 'center' }}>
+      {icon ? <Icon name={icon} color={inkOn(tone)} /> : <T color={inkOn(tone)} style={{ fontFamily: font.medium }}>{text}</T>}
+    </Tap>
+  );
+}
+
+/** Круглая стеклянная кнопка 48 pt в верхнем углу. */
+export function Round({ tone, side = 'left', label, onPress, children }: { tone: Tone; side?: 'left' | 'right'; label: string; onPress?: () => void; children: ReactNode }) {
+  const { top } = useFrame();
+  return (
+    <View style={{ position: 'absolute', top, [side]: 12, zIndex: 5 }}>
+      <Tap label={label} onPress={onPress}>
+        <Glass tone={tone} radius={24} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>{children}</Glass>
+      </Tap>
+    </View>
+  );
+}
+
+/** Стеклянная пилюля с текстом в верхнем углу. */
+export function Pill({ text, onPress, tone = 'mid', side = 'right' }: { text: string; onPress?: () => void; tone?: Tone; side?: 'left' | 'right' }) {
+  const { top } = useFrame();
+  const body = (
+    <Glass tone={tone} radius={24} style={{ height: 48, paddingHorizontal: 18, justifyContent: 'center' }}>
+      <T color={inkOn(tone)} style={{ fontFamily: font.medium }}>{text}</T>
+    </Glass>
+  );
+  return <View style={{ position: 'absolute', top, [side]: 12, zIndex: 5 }}>{onPress ? <Tap label={text} onPress={onPress}>{body}</Tap> : body}</View>;
+}
+
+/** Единственная плашка интерфейса. */
+export function Dock({ tone, children, column }: { tone: Tone; children: ReactNode; column?: boolean }) {
+  const { bottom } = useFrame();
+  return (
+    <View style={{ position: 'absolute', left: 12, right: 12, bottom, zIndex: 4 }}>
+      <Glass tone={tone} radius={39} style={{ minHeight: 78, padding: 13, flexDirection: column ? 'column' : 'row', alignItems: column ? 'stretch' : 'center', gap: 8 }}>{children}</Glass>
+    </View>
+  );
+}
+
+export function DockText({ tone, title, note, onNote }: { tone: Tone; title: string; note?: string; onNote?: () => void }) {
+  const ink = inkOn(tone);
+  return (
+    <View style={{ flex: 1, minWidth: 0, paddingLeft: 8, gap: 3 }}>
+      <T kind="title" color={ink} lines={2} head>{title}</T>
+      {!!note && (
+        <Text numberOfLines={2} onPress={onNote} role={onNote ? 'link' : undefined} style={[kinds.note, { color: ink, opacity: 0.86, userSelect: 'none', textDecorationLine: onNote ? 'underline' : 'none' }]}>{note}</Text>
+      )}
+    </View>
+  );
+}
+
+export function Field({ label, tone = 'mid', style, ...rest }: TextInputProps & { label: string; tone?: Tone }) {
+  const [focus, setFocus] = useState(false);
+  return (
+    <TextInput
+      aria-label={label}
+      placeholder={label}
+      placeholderTextColor={tone === 'light' ? 'rgba(24,25,23,.66)' : 'rgba(250,249,245,.74)'}
+      selectionColor={c.lime}
+      style={[{ flex: 1, minWidth: 0, height: 48, paddingHorizontal: 16, borderRadius: 24, backgroundColor: softOn(tone), color: inkOn(tone), fontFamily: font.regular, fontSize: 16, outlineColor: c.lime, outlineWidth: 2, outlineStyle: 'solid', outlineOffset: -2 }, focus ? null : { outlineWidth: 0 }, style]}
+      onFocus={() => setFocus(true)}
+      onBlur={() => setFocus(false)}
+      {...rest}
+    />
+  );
+}
+
+/** Круг на стыке двух вещей. */
+export function Seam({ y, size = 64, children }: { y: number; size?: number; children: ReactNode }) {
+  const { w } = useFrame();
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: (w - size) / 2, top: y - size / 2, zIndex: 3 }}>
+      <Glass tone="mid" radius={size / 2} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>{children}</Glass>
+    </View>
+  );
+}
+
+export function Count({ n, style }: { n: number; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Animated.View
+      pointerEvents="none"
+      aria-label={`Предложений: ${n}`}
+      style={[{ minWidth: 24, height: 24, paddingHorizontal: 7, borderRadius: 12, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center', animationName: { from: { transform: [{ scale: 0 }] }, '60%': { transform: [{ scale: 1.25 }] }, to: { transform: [{ scale: 1 }] } }, animationDuration: 420 }, style]}>
+      <Text style={{ fontFamily: font.semi, fontSize: 13, lineHeight: 17, color: c.ink }}>{n}</Text>
+    </Animated.View>
+  );
+}

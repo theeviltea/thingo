@@ -1,0 +1,24 @@
+import { cubicBezier } from 'react-native-reanimated';
+
+export const c = {
+  lime: '#D0FA55',
+  ink: '#181917',
+  paper: '#FAF9F5',
+  back: '#0b0b0a',
+  quiet: '#c9c8c2',
+};
+
+export const font = {
+  regular: 'Onest_400Regular',
+  medium: 'Onest_500Medium',
+  semi: 'Onest_600SemiBold',
+};
+
+/** Тон стекла подбирается под фото: тёмный фон, пёстрый, светлый. */
+export type Tone = 'dark' | 'mid' | 'light';
+
+export const inkOn = (tone: Tone) => (tone === 'light' ? c.ink : c.paper);
+export const softOn = (tone: Tone) => (tone === 'light' ? 'rgba(24,25,23,.09)' : 'rgba(255,255,255,.16)');
+
+export const ease = cubicBezier(0.2, 0.8, 0.2, 1);
+export const SLOW = 550;

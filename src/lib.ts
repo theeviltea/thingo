@@ -1,0 +1,75 @@
+import { Platform, Share } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import * as Haptics from 'expo-haptics';
+import * as ImagePicker from 'expo-image-picker';
+import * as Linking from 'expo-linking';
+
+import type { Focus, Shot } from '@/data/things';
+
+export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+/**
+ * Кадрирование. Focus: центр интереса и сколько пикселей оригинала видно по ширине.
+ * free: фон снимка сливается с экраном, поэтому фото может не закрывать кадр целиком.
+ */
+export function place(shot: Shot, f: Focus | undefined, w: number, h: number, mid = h / 2, cover = h) {
+  const focus = f ?? { cx: shot.w / 2, cy: shot.h / 2, span: shot.w };
+  let s = w / focus.span;
+  if (!shot.free) s = Math.max(s, w / shot.w, cover / shot.h);
+  const left = w / 2 - focus.cx * s;
+  const top = mid - focus.cy * s;
+  return {
+    width: shot.w * s,
+    height: shot.h * s,
+    left: shot.free ? left : clamp(left, w - shot.w * s, 0),
+    top: shot.free ? top : clamp(top, h - shot.h * s, 0),
+  };
+}
+
+const dark0 = '#181917';
+const toShot = (a: ImagePicker.ImagePickerAsset): Shot => ({
+  src: Platform.OS === 'web' && a.base64 && a.type !== 'video' ? { uri: a.base64.startsWith('data:') ? a.base64 : `data:${a.mimeType ?? 'image/jpeg'};base64,${a.base64}` } : { uri: a.uri },
+  w: a.width || 3,
+  h: a.height || 4,
+  bg: dark0,
+  video: a.type === 'video',
+});
+
+const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images', 'videos'], quality: 0.85, videoMaxDuration: 15, base64: Platform.OS === 'web' };
+
+export async function fromGallery(): Promise<Shot | null> {
+  const r = await ImagePicker.launchImageLibraryAsync(options);
+  return r.canceled ? null : toShot(r.assets[0]);
+}
+
+export async function fromCamera(): Promise<Shot | null> {
+  if (Platform.OS !== 'web') {
+    const p = await ImagePicker.requestCameraPermissionsAsync();
+    if (!p.granted) return fromGallery();
+  }
+  const r = await ImagePicker.launchCameraAsync(options);
+  return r.canceled ? null : toShot(r.assets[0]);
+}
+
+export const thingLink = (id: string) => Linking.createURL(`/t/${id}`);
+
+/** true, если ссылка скопирована, а не отдана системному окну. */
+export async function shareThing(id: string, name: string): Promise<boolean> {
+  const url = thingLink(id);
+  try {
+    if (Platform.OS !== 'web') {
+      await Share.share({ message: `${name}. На что меняешь? ${url}` });
+      return false;
+    }
+    await Clipboard.setStringAsync(url);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const buzz = (strong = false) => {
+  if (Platform.OS === 'web') return;
+  if (strong) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+};
