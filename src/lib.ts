@@ -64,6 +64,9 @@ export const plural = (n: number, one: string, few: string, many: string) => {
   return d === 1 && t !== 11 ? one : d > 1 && d < 5 && (t < 12 || t > 14) ? few : many;
 };
 
+export const tales = (n: number) => `${n} ${plural(n, 'история', 'истории', 'историй')}`;
+export const bids = (n: number) => `${n} ${plural(n, 'предложение', 'предложения', 'предложений')}`;
+
 /** true, если ссылка скопирована, а не отдана системному окну. */
 async function share(path: string, message: string): Promise<boolean> {
   const url = Linking.createURL(path);
@@ -79,7 +82,7 @@ async function share(path: string, message: string): Promise<boolean> {
   }
 }
 
-export const shareThing = (id: string, title: string, name: string) => share(`/t/${id}`, `«${title}». История про ${name}:`);
+export const shareThing = (id: string, title: string, name: string) => share(`/t/${id}`, title ? `${name}. «${title}»:` : `${name}:`);
 export const sharePerson = (who: string, name: string) => share(`/u/${who}`, `${name}: вещи и их истории`);
 
 export const buzz = (strong = false) => {

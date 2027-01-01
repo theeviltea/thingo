@@ -1,4 +1,4 @@
-import { useRef, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -8,12 +8,15 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { Fade } from '@/components/Fade';
 import { useFrame } from '@/components/Frame';
 import { Glass } from '@/components/Glass';
-import { Cover, Photo, type Mode } from '@/components/Photo';
+import { Cover, Face, Photo, type Mode } from '@/components/Photo';
 import { Icon, Switch, T, Tap } from '@/components/ui';
+import { twinsOf } from '@/data/search';
 import { ownerOf, personOf, useStore } from '@/data/store';
-import { cover, whenOf, type Shot, type Story, type Thing } from '@/data/things';
-import { clamp } from '@/lib';
+import { cover, inTheme, lead, since, themes, told, whenOf, type Shot, type Story, type Thing } from '@/data/things';
+import { clamp, tales } from '@/lib';
 import { c, font, inkOn, skinOf, type Skin } from '@/theme';
+
+import { Next, People } from './Around';
 
 type Props = {
   thing: Thing;
@@ -28,24 +31,36 @@ type Props = {
   scroller: RefObject<ScrollView | null>;
   /** Открыть сразу на этой истории. */
   from?: string;
+  /** Предложить обмен, если хозяин не против. */
+  onSwap?: () => void;
   /** Низ страницы у хозяина: обмен, убрать. */
   foot?: ReactNode;
 };
 
 /**
- * Страница вещи. Первый экран это свежая история во весь кадр,
- * ниже прокруткой уходим в прошлое до самой первой.
+ * Страница вещи. На первом экране сама вещь: снимок, имя, хозяин.
+ * Ниже её биография, от свежего к самому первому, а в конце куда идти дальше.
  */
-export function ThingPage({ thing, w, h, mode, live, at, onAt, scroller, from, foot }: Props) {
+export function ThingPage({ thing, w, h, mode, live, at, onAt, scroller, from, onSwap, foot }: Props) {
   const { bottom, top, h: screen } = useFrame();
   const still = useReducedMotion();
   const store = useStore();
-  const [first, ...older] = thing.stories;
+  const first = lead(thing);
+  const own = thing.owner === 'me';
+  const who = ownerOf(thing);
+  const n = told(thing);
+  const count = !n ? 'Пока без истории' : n > 1 ? `${tales(n)}, с ${since(thing)}` : tales(n);
   const shown = clamp(at, 0, first.shots.length - 1);
   const skin = skinOf(thing.tone, first.shots[0].bg);
   const ink = inkOn(first.shots[shown].tone ?? thing.tone);
   const turn = (d: number) => onAt(clamp(shown + d, 0, first.shots.length - 1));
-  const more = thing.owner === 'me' ? [] : store.things.filter((t) => t.owner === thing.owner && t.id !== thing.id);
+  const waiting = store.asked.filter((q) => q.thing === thing.id);
+
+  // Куда дальше: такая же у других, вещи с похожей судьбой, остальное у хозяина. Без повторов.
+  const same = twinsOf(store.things, thing);
+  const topic = thing.themes?.find((id) => store.things.some((t) => t.id !== thing.id && t.owner !== thing.owner && inTheme(t, id)));
+  const alike = topic ? store.things.filter((t) => t.id !== thing.id && inTheme(t, topic) && !same.includes(t)) : [];
+  const more = own ? [] : store.things.filter((t) => t.owner === thing.owner && t.id !== thing.id && !alike.includes(t));
 
   const side = Gesture.Pan()
     .enabled(live && first.shots.length > 1)
@@ -55,8 +70,18 @@ export function ThingPage({ thing, w, h, mode, live, at, onAt, scroller, from, f
       if (Math.abs(e.translationX) > 30) scheduleOnRN(turn, e.translationX < 0 ? 1 : -1);
     });
 
-  // Слова начинаются на первом экране и уходят под плашку: видно, что есть продолжение.
-  const lift = bottom + 78 + 168;
+  // Имя и хозяин целиком на первом экране, история уходит под плашку: видно, что есть продолжение.
+  const [headH, setHeadH] = useState(100);
+  const lift = bottom + 78 + headH + (screen < 720 ? 62 : 92);
+  // Ответили, пока страница открыта: подвозим к ответу.
+  const fresh = thing.stories[0];
+  const last = useRef(fresh.id);
+  useEffect(() => {
+    if (last.current === fresh.id) return;
+    last.current = fresh.id;
+    if (live && fresh.ask) scroller.current?.scrollTo({ y: Math.round(screen * 0.24), animated: !still });
+  }, [fresh, live, screen, still, scroller]);
+
   const jumped = useRef(false);
   const jump = (y: number) => {
     if (jumped.current) return;
@@ -92,28 +117,39 @@ export function ThingPage({ thing, w, h, mode, live, at, onAt, scroller, from, f
 
       {live && (
         <Animated.View entering={FadeIn.duration(still ? 0 : 320)} pointerEvents="box-none" style={{ marginTop: -lift, gap: 72 }}>
-          {/* Следующий снимок всегда начинается ниже первого экрана. */}
-          <View pointerEvents="none" style={{ minHeight: lift - 36 }}><Words story={first} thing={thing} skin={skin} big /></View>
-          {first.swap && <Pair story={first} thing={thing} w={w} />}
-          {older.map((s) => (
-            <View key={s.id} onLayout={s.id === from ? (e) => jump(e.nativeEvent.layout.y) : undefined} style={{ gap: 20 }}>
-              {s.swap ? <Pair story={s} thing={thing} w={w} /> : <Film shots={s.shots} w={w} alt={thing.name} />}
-              <Words story={s} thing={thing} skin={skin} />
+          <View pointerEvents="box-none" style={{ gap: 26 }}>
+            <View pointerEvents="box-none" onLayout={(e) => setHeadH(Math.round(e.nativeEvent.layout.height))} style={{ paddingHorizontal: 20, gap: 12 }}>
+              <View pointerEvents="none"><T kind="hero" head color={skin.ink} style={{ fontSize: 34, lineHeight: 38, letterSpacing: -1 }}>{thing.name}</T></View>
+              {own ? (
+                <T color={skin.soft} style={{ fontFamily: font.medium }}>{count}</T>
+              ) : (
+                <Tap label={`Профиль ${who.of}`} onPress={() => router.push({ pathname: '/u/[who]', params: { who: thing.owner } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, alignSelf: 'flex-start' }}>
+                  {who.face && <Face shot={who.face} size={36} />}
+                  <View>
+                    <T color={skin.ink} style={{ fontFamily: font.medium, lineHeight: 19 }}>{who.name}</T>
+                    <T kind="note" color={skin.soft}>{count}</T>
+                  </View>
+                </Tap>
+              )}
+            </View>
+            {waiting.map((q) => (
+              <View key={q.text} style={{ paddingHorizontal: 20, gap: 8 }}>
+                <Asked by="me" text={q.text} skin={skin} />
+                <T color={skin.quiet}>{`${who.name} увидит вопрос. Ответ появится здесь`}</T>
+              </View>
+            ))}
+            <Chapter story={thing.stories[0]} bare={thing.stories[0] === first} thing={thing} skin={skin} w={w} />
+            <People thing={thing} skin={skin} />
+            {onSwap && <Swap thing={thing} skin={skin} onPress={onSwap} />}
+          </View>
+          {thing.stories.slice(1).map((s) => (
+            <View key={s.id} onLayout={s.id === from ? (e) => jump(e.nativeEvent.layout.y) : undefined}>
+              <Chapter story={s} bare={s === first} thing={thing} skin={skin} w={w} />
             </View>
           ))}
-          {more.length > 0 && (
-            <View style={{ gap: 14 }}>
-              <T kind="title" color={skin.ink} style={{ paddingHorizontal: 20 }}>{`Ещё у ${ownerOf(thing).of}`}</T>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 20 }}>
-                {more.map((t) => (
-                  <Tap key={t.id} label={t.name} onPress={() => router.push({ pathname: '/t/[id]', params: { id: t.id } })} style={{ width: 132, gap: 8 }}>
-                    <View style={{ width: 132, height: 172, borderRadius: 22, overflow: 'hidden', backgroundColor: cover(t).bg }}><Photo shot={cover(t)} w={132} h={172} mode="tile" /></View>
-                    <T kind="note" color={skin.ink} lines={2}>{t.name}</T>
-                  </Tap>
-                ))}
-              </ScrollView>
-            </View>
-          )}
+          <Next title={`Есть не только у ${own ? 'тебя' : who.of}`} things={same} skin={skin} owners />
+          {topic && <Next title={themes[topic]} things={alike} skin={skin} />}
+          <Next title={`Ещё у ${who.of}`} things={more} skin={skin} />
           {foot}
         </Animated.View>
       )}
@@ -121,14 +157,55 @@ export function ThingPage({ thing, w, h, mode, live, at, onAt, scroller, from, f
   );
 }
 
-function Words({ story, thing, skin, big }: { story: Story; thing: Thing; skin: Skin; big?: boolean }) {
-  const named = story.by !== 'me' && (big || story.by !== thing.owner);
+/** Глава биографии. `bare`: её снимки уже стоят на первом экране, нужны только слова. */
+function Chapter({ story, bare, thing, skin, w }: { story: Story; bare: boolean; thing: Thing; skin: Skin; w: number }) {
+  // Вещь пока просто показали: снимки уже наверху, добавить нечего.
+  if (bare && !story.title && !story.ask && !story.swap) return null;
+  return (
+    <View pointerEvents="box-none" style={{ gap: 20 }}>
+      {story.swap ? <Pair story={story} thing={thing} w={w} /> : !bare && story.shots.length > 0 && <Film shots={story.shots} w={w} alt={thing.name} />}
+      <Words story={story} thing={thing} skin={skin} />
+    </View>
+  );
+}
+
+function Words({ story, thing, skin }: { story: Story; thing: Thing; skin: Skin }) {
+  const foreign = story.by !== thing.owner && story.by !== 'me';
   return (
     <View pointerEvents="none" style={{ paddingHorizontal: 20, gap: 8 }}>
-      <T color={skin.quiet} style={{ fontFamily: font.medium }}>{named ? `${personOf(story.by).name}, ${whenOf(story).toLowerCase()}` : whenOf(story)}</T>
-      <T kind="hero" head color={skin.ink} style={big ? { fontSize: 32, lineHeight: 36 } : { fontSize: 25, lineHeight: 29 }}>{story.title}</T>
+      <T color={skin.quiet} style={{ fontFamily: font.medium }}>{foreign ? `${personOf(story.by).name}, ${whenOf(story).toLowerCase()}` : whenOf(story)}</T>
+      {story.ask && <Asked by={story.ask.by} text={story.ask.text} skin={skin} />}
+      {!!story.title && <T kind="hero" head color={skin.ink} style={{ fontSize: 25, lineHeight: 29 }}>{story.title}</T>}
       {!!story.text && <T color={skin.soft} style={{ fontSize: 17, lineHeight: 25 }}>{story.text}</T>}
       {story.swap && <T color={skin.soft} style={{ fontSize: 17, lineHeight: 25 }}>{`Обмен с ${personOf(story.swap.to).by}. Взамен уехала вещь «${story.swap.name}».`}</T>}
+    </View>
+  );
+}
+
+/** Вопрос, из которого выросла глава. */
+function Asked({ by, text, skin }: { by: string; text: string; skin: Skin }) {
+  const store = useStore();
+  const face = by === 'me' ? store.me.face : personOf(by).face;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'flex-start', maxWidth: '100%', padding: 5, paddingRight: 16, borderRadius: 22, backgroundColor: skin.line, marginVertical: 2 }}>
+      {face && <Face shot={face} size={32} />}
+      <T color={skin.ink} style={{ flexShrink: 1, fontFamily: font.medium }}>{text}</T>
+    </View>
+  );
+}
+
+/** Обмен тихий: строка на странице, а не призыв в плашке. */
+function Swap({ thing, skin, onPress }: { thing: Thing; skin: Skin; onPress: () => void }) {
+  const store = useStore();
+  const sent = !!store.sent[thing.id];
+  const who = ownerOf(thing);
+  return (
+    <View style={{ marginHorizontal: 20, paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: skin.line, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Icon name="swap" color={skin.ink} />
+      <T color={skin.ink} style={{ flex: 1, fontFamily: font.medium }}>{sent ? `${who.name} думает над обменом` : `${who.name} не против обмена`}</T>
+      <Tap label={sent ? 'Отменить предложение' : 'Предложить обмен'} onPress={() => { if (!sent) return onPress(); store.recall(thing.id); store.say('Предложение отменено'); }} style={{ height: 44, justifyContent: 'center' }}>
+        <T color={skin.ink} style={{ fontFamily: font.medium, textDecorationLine: 'underline' }}>{sent ? 'Отменить' : 'Предложить'}</T>
+      </Tap>
     </View>
   );
 }

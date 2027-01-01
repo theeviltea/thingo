@@ -11,10 +11,10 @@ import { Eyes, Field, Icon, T, Tap } from '@/components/ui';
 import { catsIn } from '@/data/search';
 import { personOf, useStore } from '@/data/store';
 import { cover, favOf, type Cat, type Thing } from '@/data/things';
-import { fromGallery, plural, sharePerson } from '@/lib';
+import { bids, fromGallery, plural, sharePerson } from '@/lib';
 import { c, font } from '@/theme';
 
-export type Tab = 'things' | 'years';
+export type Tab = 'things' | 'years' | 'want';
 
 type Props = { who: string; things: Thing[]; cat: Cat | null; onCat: (v: Cat | null) => void; tab: Tab; onTab: (t: Tab) => void; onHeight: (h: number) => void };
 
@@ -31,7 +31,7 @@ export function ProfileHead({ who, things, cat, onCat, tab, onTab, onHeight }: P
   const back = own ? store.active && cover(store.active) : favOf(who);
   const name = own ? store.me.name || 'Твоё имя' : person.name;
   const bio = own ? store.me.bio : person.bio;
-  const tales = store.things.reduce((n, t) => n + t.stories.filter((s) => s.by === who).length, 0);
+  const told = store.things.reduce((n, t) => n + t.stories.filter((s) => s.by === who && s.title).length, 0);
   const sets = catsIn(things);
 
   const newFace = async () => {
@@ -57,7 +57,7 @@ export function ProfileHead({ who, things, cat, onCat, tab, onTab, onHeight }: P
           </Tap>
           <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-around' }}>
             <Stat n={things.length} text={plural(things.length, 'вещь', 'вещи', 'вещей')} onPress={() => onTab('things')} />
-            <Stat n={tales} text={plural(tales, 'история', 'истории', 'историй')} onPress={() => onTab('years')} />
+            <Stat n={told} text={plural(told, 'история', 'истории', 'историй')} onPress={() => onTab('years')} />
           </View>
         </View>
 
@@ -95,10 +95,12 @@ export function ProfileHead({ who, things, cat, onCat, tab, onTab, onHeight }: P
         </ScrollView>
       )}
 
+      {own && <Notice />}
+
       <View role="tablist" style={{ flexDirection: 'row', marginTop: 14 }}>
-        {(['things', 'years'] as const).map((k) => (
+        {(own ? (['things', 'years', 'want'] as const) : (['things', 'years'] as const)).map((k) => (
           <Pressable key={k} role="tab" aria-selected={tab === k} onPress={() => onTab(k)} style={{ flex: 1, height: 48, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderColor: tab === k ? c.paper : 'rgba(255,255,255,.14)' }}>
-            <T color={tab === k ? c.paper : c.quiet} style={{ fontFamily: font.medium }}>{k === 'things' ? 'Вещи' : 'По годам'}</T>
+            <T color={tab === k ? c.paper : c.quiet} style={{ fontFamily: font.medium }}>{k === 'things' ? 'Вещи' : k === 'years' ? 'По годам' : 'Хочу'}</T>
           </Pressable>
         ))}
       </View>
@@ -131,7 +133,7 @@ function Wide({ text, solid, onPress }: { text: string; solid?: boolean; onPress
 /** Жизнь по годам: все истории человека, даже про вещи, которые уже уехали к другим. */
 export function Years({ who }: { who: string }) {
   const { things } = useStore();
-  const all = things.flatMap((t) => t.stories.filter((s) => s.by === who).map((s) => ({ s, t }))).sort((a, b) => b.s.year - a.s.year || (b.s.at ?? 0) - (a.s.at ?? 0));
+  const all = things.flatMap((t) => t.stories.filter((s) => s.by === who && s.title).map((s) => ({ s, t }))).sort((a, b) => b.s.year - a.s.year || (b.s.at ?? 0) - (a.s.at ?? 0));
   if (!all.length) {
     return (
       <View style={{ padding: 40, gap: 6 }}>
@@ -148,7 +150,7 @@ export function Years({ who }: { who: string }) {
           <T kind="hero" head>{y}</T>
           {all.filter((x) => x.s.year === y).map(({ s, t }) => (
             <Tap key={s.id} label={`${s.title}. ${t.name}`} onPress={() => router.push({ pathname: '/t/[id]', params: { id: t.id, s: s.id } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-              <View style={{ width: 92, height: 116, borderRadius: 20, overflow: 'hidden', backgroundColor: s.shots[0].bg }}><Photo shot={s.shots[0]} w={92} h={116} mode="tile" /></View>
+              <View style={{ width: 92, height: 116, borderRadius: 20, overflow: 'hidden', backgroundColor: (s.shots[0] ?? cover(t)).bg }}><Photo shot={s.shots[0] ?? cover(t)} w={92} h={116} mode="tile" /></View>
               <View style={{ flex: 1, gap: 5 }}>
                 <T style={{ fontFamily: font.medium, fontSize: 17, lineHeight: 22 }}>{s.title}</T>
                 <T kind="note" color={c.quiet}>{t.name}</T>
@@ -157,6 +159,66 @@ export function Years({ who }: { who: string }) {
           ))}
         </View>
       ))}
+    </Animated.View>
+  );
+}
+
+/** Одна строка о том, что ждёт тебя сейчас: вопрос, обмен или просто повод дописать. */
+function Notice() {
+  const store = useStore();
+  const q = store.questions[0];
+  const deal = store.mine.find((t) => store.offersFor(t.id).length);
+  const t = (q && store.mine.find((x) => x.id === q.thing)) ?? deal ?? store.active;
+  if (!t) return null;
+  const line = q
+    ? { title: `${personOf(q.by).name} спрашивает`, note: q.text, text: 'Ответить', go: () => router.push({ pathname: '/add', params: { thing: t.id, ask: q.text } }) }
+    : deal
+      ? { title: bids(store.offersFor(t.id).length), note: t.name, text: 'Смотреть', go: () => router.push({ pathname: '/offers/[id]', params: { id: t.id } }) }
+      : { title: `Как там ${t.name}?`, note: 'Допиши историю', text: 'Рассказать', go: () => router.push({ pathname: '/add', params: { thing: t.id } }) };
+  const face = q && personOf(q.by).face;
+  return (
+    <View style={{ marginHorizontal: 12, marginTop: 18 }}>
+      <Glass tone="dark" radius={26} style={{ minHeight: 68, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Face shot={face ?? cover(t)} size={48} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <T lines={2} style={{ fontFamily: font.medium, lineHeight: 19 }}>{line.title}</T>
+          <T kind="note" color={c.quiet} lines={2}>{line.note}</T>
+        </View>
+        <Tap label={line.text} onPress={line.go} style={{ height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: c.paper, justifyContent: 'center' }}>
+          <T color={c.ink} style={{ fontFamily: font.medium }}>{line.text}</T>
+        </Tap>
+      </Glass>
+    </View>
+  );
+}
+
+/** «Хочу»: чужие вещи, которые запомнились. */
+export function Wanted() {
+  const { w } = useFrame();
+  const { wished } = useStore();
+  const cw = (w - 18) / 2;
+  if (!wished.length) {
+    return (
+      <View style={{ padding: 40, gap: 6 }}>
+        <T kind="title" style={{ textAlign: 'center' }}>Пока ничего не хочешь</T>
+        <T color={c.quiet} style={{ textAlign: 'center' }}>Нажми «Хочу» на чужой вещи, и она ляжет сюда</T>
+      </View>
+    );
+  }
+  return (
+    <Animated.View entering={FadeIn.duration(220)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, padding: 6 }}>
+      {wished.map((t) => {
+        const who = personOf(t.owner);
+        return (
+          <Tap key={t.id} label={`${t.name}, у ${who.of}`} onPress={() => router.push({ pathname: '/t/[id]', params: { id: t.id } })} style={{ width: cw, gap: 9, paddingBottom: 16 }}>
+            <View style={{ width: cw, height: Math.round(cw * 1.2), borderRadius: 22, overflow: 'hidden', backgroundColor: cover(t).bg }}><Photo shot={cover(t)} w={cw} h={Math.round(cw * 1.2)} mode="tile" /></View>
+            <View style={{ paddingHorizontal: 8, gap: 3 }}>
+              <T style={{ fontFamily: font.medium }} lines={2}>{t.name}</T>
+              <T kind="note" color={c.quiet}>{`У ${who.of}`}</T>
+            </View>
+          </Tap>
+        );
+      })}
     </Animated.View>
   );
 }

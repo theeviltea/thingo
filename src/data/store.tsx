@@ -1,12 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { guessCat } from './search';
-import { catalog, cover, demoOffers, myPortrait, people, type Cat, type Person, type Shot, type Story, type Thing } from './things';
+import { catalog, cover, demoOffers, demoQuestion, myPortrait, people, type Cat, type Person, type Shot, type Story, type Thing } from './things';
 
 export type Me = { name: string; bio: string; face?: Shot };
 
 /** Что приходит из редактора: остальное дописываем сами. */
-export type Draft = { title: string; text?: string; shots: Shot[]; year?: number };
+export type Draft = { title: string; text?: string; shots: Shot[]; year?: number; ask?: Story['ask'] };
+
+/** Вопрос про вещь, на который ещё не ответили. */
+export type Question = { thing: string; by: string; text: string };
 
 /**
  * Вся логика POC на моках, в памяти. Бэкенд встанет за эти же методы,
@@ -19,10 +22,19 @@ type Store = {
   /** Моя вещь, о которой шла речь последней. */
   active: Thing | undefined;
   setActive: (id: string) => void;
-  /** Новая вещь вместе с первой историей. */
+  /** Новая вещь. Хватает снимка и названия, историю можно дописать потом. */
   add: (t: { name: string; cat?: Cat; open?: boolean; sample?: Thing }, story: Draft) => Thing;
   /** Ещё одна история про мою вещь. */
   tell: (id: string, story: Draft) => void;
+  /** «Хочу»: вещь ложится ко мне, а хозяин видит моё имя. Второй раз отменяет. */
+  wish: (id: string) => void;
+  wished: Thing[];
+  /** Спросить хозяина. Его ответ станет новой главой вещи. */
+  ask: (id: string, text: string) => void;
+  /** Мои вопросы без ответа. */
+  asked: Question[];
+  /** Вопросы ко мне. */
+  questions: Question[];
   setOpen: (id: string, open: boolean) => void;
   remove: (id: string) => void;
   /** Мои исходящие: id чужой вещи -> id моей. */
@@ -55,9 +67,10 @@ const toStory = (d: Draft): Story => {
     year: d.year ?? thisYear,
     at: Date.now(),
     when: now ? 'Сегодня' : undefined,
-    title: d.title.trim() || 'Пока без слов',
+    title: d.title.trim(),
     text: d.text?.trim() || undefined,
     shots: d.shots,
+    ask: d.ask,
   };
 };
 
@@ -66,6 +79,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [activeId, setActive] = useState('');
   const [sent, setSent] = useState<Record<string, string>>({});
   const [inbox, setInbox] = useState<Record<string, string[]>>({});
+  const [asked, setAsked] = useState<Question[]>([]);
+  const [questions, setQuestions] = useState<Question[]>([]);
   const [me, setMeAll] = useState<Me>({ name: '', bio: '' });
   const [telegram, setTelegram] = useState(false);
   const [seen, setSeen] = useState(false);
@@ -73,6 +88,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const primed = useRef(false);
+  const greeted = useRef(false);
 
   useEffect(() => {
     const list = timers.current;
@@ -94,6 +110,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
     setThings((all) => [thing, ...all.filter((x) => x.id !== thing.id)]);
     setActive(thing.id);
+    // Демо: первую вещь сразу замечают. Один такую хочет, вторая спрашивает.
+    if (!greeted.current) {
+      greeted.current = true;
+      timers.current.push(setTimeout(() => setThings((all) => all.map((x) => (x.id === thing.id ? { ...x, want: ['timur'] } : x))), 2600));
+      timers.current.push(setTimeout(() => setQuestions((q) => [...q, { thing: thing.id, ...demoQuestion(thing) }]), 5200));
+    }
     return thing;
   }, []);
 
@@ -110,8 +132,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       tell: (id, story) => {
         // Сортируем по году: можно дописать и то, что было давно.
         patch(id, (t) => ({ ...t, stories: [toStory(story), ...t.stories].sort((a, b) => b.year - a.year) }));
+        if (story.ask) setQuestions((q) => q.filter((x) => x.thing !== id || x.text !== story.ask?.text));
         setActive(id);
       },
+      wish: (id) => patch(id, (t) => ({ ...t, want: t.want?.includes('me') ? t.want.filter((x) => x !== 'me') : [...(t.want ?? []), 'me'] })),
+      wished: things.filter((t) => t.owner !== 'me' && t.want?.includes('me')),
+      ask: (id, text) => {
+        const t = things.find((x) => x.id === id);
+        if (!t) return;
+        setAsked((a) => [...a.filter((x) => x.thing !== id || x.text !== text), { thing: id, by: 'me', text }]);
+        // Демо: на готовые вопросы хозяин отвечает сам, на свои придётся подождать настоящего.
+        const ready = t.talk?.find((x) => x.q === text);
+        if (!ready) return;
+        timers.current.push(setTimeout(() => {
+          patch(id, (x) => ({ ...x, stories: [{ id: `${id}-a${x.stories.length}`, by: t.owner, year: thisYear, at: Date.now(), when: 'Сегодня', title: ready.title, text: ready.text, shots: [], ask: { by: 'me', text } }, ...x.stories] }));
+          setAsked((a) => a.filter((x) => x.thing !== id || x.text !== text));
+          say(people[t.owner]?.she ? `${people[t.owner].name} ответила` : `${people[t.owner]?.name} ответил`);
+        }, 3200));
+      },
+      asked,
+      questions: questions.filter((q) => mine.some((t) => t.id === q.thing)),
       setOpen: (id, open) => {
         patch(id, (t) => ({ ...t, open }));
         if (!open) return;
@@ -139,7 +179,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const from = got.owner;
         // Обмен это новая глава у обеих вещей. Прошлые истории уезжают вместе с ними.
         const moved = (t: Thing, by: string, other: Thing): Thing => ({
-          ...t, owner: by, open: false,
+          ...t, owner: by, open: false, want: t.want?.filter((x) => x !== by),
           stories: [{ id: `${t.id}-swap-${t.stories.length}`, by, year: thisYear, when: 'Сегодня', at: Date.now(), title: 'Теперь у меня', shots: [cover(t)], swap: { gave: cover(other), name: other.name, to: t.owner } }, ...t.stories],
         });
         setThings((all) => all.map((t) => (t.id === myId ? moved(t, from, got) : t.id === thingId ? moved(t, 'me', gave) : t)));
@@ -156,7 +196,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       toast,
       say,
     };
-  }, [things, activeId, add, sent, inbox, me, telegram, seen, toast, say]);
+  }, [things, activeId, add, sent, inbox, asked, questions, me, telegram, seen, toast, say]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

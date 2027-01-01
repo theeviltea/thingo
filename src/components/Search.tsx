@@ -2,8 +2,8 @@ import { useRef } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeInUp, FadeOutUp, useReducedMotion } from 'react-native-reanimated';
 
-import { catsIn } from '@/data/search';
-import { cats, type Cat, type Thing } from '@/data/things';
+import { catsIn, themesIn } from '@/data/search';
+import { cats, themes, type Cat, type Theme, type Thing } from '@/data/things';
 import { buzz } from '@/lib';
 import { c, ease, font } from '@/theme';
 
@@ -12,24 +12,24 @@ import { Glass } from './Glass';
 import { Face } from './Photo';
 import { Chip, Icon, Tap } from './ui';
 
-export type Query = { text: string; cat: Cat | null };
-export const noQuery: Query = { text: '', cat: null };
+export type Query = { text: string; cat: Cat | null; theme: Theme | null };
+export const noQuery: Query = { text: '', cat: null, theme: null };
 
 /** Высота, на которую лента съезжает под открытый поиск. */
-export const SEARCH_ROOM = 112;
+export const SEARCH_ROOM = 164;
 
 // На телефоне сначала категории, клавиатура по тапу в поле. С мышью сразу печатаем.
 const typeAtOnce = Platform.OS === 'web' && typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover)').matches;
 
 type Props = { things: Thing[]; open: boolean; onOpen: (v: boolean) => void; query: Query; onQuery: (q: Query) => void };
 
-/** Кружок в углу, который раскрывается в поле с категориями. Свёрнутый с фильтром показывает, что выбрано. */
+/** Кружок в углу, который раскрывается в поле с категориями и темами. Свёрнутый с фильтром показывает, что выбрано. */
 export function Search({ things, open, onOpen, query, onQuery }: Props) {
   const { w, top } = useFrame();
   const still = useReducedMotion();
   const input = useRef<TextInput>(null);
-  const label = query.text.trim() || (query.cat ? cats[query.cat] : '');
-  const closed = label ? Math.min(w - 160, 96 + label.length * 8.6) : 48;
+  const label = query.text.trim() || (query.theme ? themes[query.theme] : query.cat ? cats[query.cat] : '');
+  const closed = label ? Math.min(w - 84, 100 + label.length * 8.8) : 48;
 
   const show = () => {
     buzz();
@@ -44,7 +44,9 @@ export function Search({ things, open, onOpen, query, onQuery }: Props) {
     onQuery(noQuery);
     hide();
   };
-  const pick = (cat: Cat | null) => onQuery({ ...query, cat: query.cat === cat ? null : cat });
+  // Категория и тема это два способа открыть одну стену, вместе они почти всегда дают пустоту.
+  const pick = (cat: Cat | null) => onQuery({ ...query, theme: null, cat: query.cat === cat ? null : cat });
+  const topic = (theme: Theme) => onQuery({ ...query, cat: null, theme: query.theme === theme ? null : theme });
 
   return (
     <>
@@ -83,12 +85,15 @@ export function Search({ things, open, onOpen, query, onQuery }: Props) {
       {open && (
         <Animated.View entering={FadeInUp.duration(still ? 0 : 260)} exiting={FadeOutUp.duration(still ? 0 : 160)} style={{ position: 'absolute', left: 0, right: 0, top: top + 58, zIndex: 5 }}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
-            <Chip text="Всё" on={!query.cat} onPress={() => pick(null)} />
+            <Chip text="Всё" on={!query.cat && !query.theme} onPress={() => pick(null)} />
             {catsIn(things).map((k) => (
               <Chip key={k.id} text={k.name} on={query.cat === k.id} onPress={() => pick(k.id)}>
                 <Face shot={k.face} size={34} />
               </Chip>
             ))}
+          </ScrollView>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginTop: 8 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
+            {themesIn(things).map((k) => <Chip key={k.id} text={k.name} on={query.theme === k.id} onPress={() => topic(k.id)} />)}
           </ScrollView>
         </Animated.View>
       )}

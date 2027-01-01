@@ -1,12 +1,13 @@
-import { cats, cover, people, type Cat, type Thing } from './things';
+import { cats, cover, inTheme, people, themes, type Cat, type Theme, type Thing } from './things';
 
-const plain = (s: string) => s.toLowerCase().replaceAll('ё', 'е');
+export const plain = (s: string) => s.toLowerCase().replaceAll('ё', 'е');
 
 /** Каждое слово запроса должно найтись в названии, историях, категории, тегах или имени хозяина. */
-export function find(list: Thing[], query: string, cat: Cat | null) {
+export function find(list: Thing[], query: string, cat: Cat | null, theme: Theme | null = null) {
   const words = plain(query).split(/\s+/).filter(Boolean);
   return list.filter((t) => {
     if (cat && t.cat !== cat) return false;
+    if (theme && !inTheme(t, theme)) return false;
     const hay = plain([t.name, t.tags, cats[t.cat], people[t.owner]?.name, ...t.stories.flatMap((s) => [s.title, s.text])].join(' '));
     return words.every((w) => hay.includes(w));
   });
@@ -18,6 +19,16 @@ export const catsIn = (list: Thing[]) =>
     const inside = list.filter((t) => t.cat === id);
     return inside.length ? [{ id, name: cats[id], n: inside.length, face: cover(inside[0]) }] : [];
   });
+
+/** Темы, в которых что-то есть. */
+export const themesIn = (list: Thing[]) =>
+  (Object.keys(themes) as Theme[]).flatMap((id) => {
+    const n = list.filter((t) => inTheme(t, id)).length;
+    return n ? [{ id, name: themes[id], n }] : [];
+  });
+
+/** Такая же вещь у других: сравниваем по названию. */
+export const twinsOf = (list: Thing[], t: Thing) => list.filter((x) => x.id !== t.id && plain(x.name).trim() === plain(t.name).trim());
 
 const hints: [Cat, RegExp][] = [
   ['watch', /(^|\s)час(ы|ики)|хронограф|watch|casio|seiko|rolex|omega/],

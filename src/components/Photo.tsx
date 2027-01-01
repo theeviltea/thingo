@@ -55,7 +55,8 @@ function Clip({ shot, play }: { shot: Shot; play: boolean }) {
   return (
     <>
       {shot.poster && <Image source={shot.poster} contentFit="cover" style={StyleSheet.absoluteFill} />}
-      <VideoView player={player} nativeControls={false} playsInline contentFit="cover" style={StyleSheet.absoluteFill} />
+      {/* Размер явно: на вебе тег video сам по краям не растягивается. */}
+      <VideoView player={player} nativeControls={false} playsInline contentFit="cover" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }} />
     </>
   );
 }

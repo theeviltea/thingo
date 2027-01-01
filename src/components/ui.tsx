@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
 
@@ -86,11 +86,11 @@ export function Lime({ text, icon, onPress, wide }: { text?: string; icon?: Icon
   );
 }
 
-export function Soft({ tone, icon, text, label, on, onPress }: { tone: Tone; icon?: IconName; text?: string; label: string; /** Уже сделано: кнопка залита. */ on?: boolean; onPress: () => void }) {
+export function Soft({ tone, icon, text, label, on, pad = 16, onPress }: { tone: Tone; icon?: IconName; text?: string; label: string; /** Уже сделано: кнопка залита. */ on?: boolean; pad?: number; onPress: () => void }) {
   const ink = inkOn(tone);
   return (
-    <Tap label={label} aria-pressed={on} onPress={onPress} style={{ height: 52, minWidth: 52, paddingHorizontal: text ? 16 : 0, borderRadius: 26, backgroundColor: on ? ink : softOn(tone), alignItems: 'center', justifyContent: 'center' }}>
-      {icon ? <Icon name={icon} color={on ? inkOn(tone === 'light' ? 'dark' : 'light') : ink} /> : <T color={ink} style={{ fontFamily: font.medium }}>{text}</T>}
+    <Tap label={label} aria-pressed={on} onPress={onPress} style={{ height: 52, minWidth: 52, paddingHorizontal: text ? pad : 0, borderRadius: 26, backgroundColor: on ? ink : softOn(tone), alignItems: 'center', justifyContent: 'center' }}>
+      {icon ? <Icon name={icon} color={on ? inkOn(tone === 'light' ? 'dark' : 'light') : ink} /> : <T color={on ? inkOn(tone === 'light' ? 'dark' : 'light') : ink} lines={1} style={{ fontFamily: font.medium }}>{text}</T>}
     </Tap>
   );
 }
@@ -118,11 +118,24 @@ export function Pill({ text, onPress, tone = 'mid', side = 'right' }: { text: st
   return <View style={{ position: 'absolute', top, [side]: 12, zIndex: 5 }}>{onPress ? <Tap label={text} onPress={onPress}>{body}</Tap> : body}</View>;
 }
 
+/** На iOS клавиатура ложится поверх экрана: поднимаем плашку сами. */
+function useKeyboard() {
+  const [up, setUp] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const a = Keyboard.addListener('keyboardWillShow', (e) => setUp(e.endCoordinates.height));
+    const b = Keyboard.addListener('keyboardWillHide', () => setUp(0));
+    return () => { a.remove(); b.remove(); };
+  }, []);
+  return up;
+}
+
 /** Единственная плашка интерфейса. */
 export function Dock({ tone, children, column }: { tone: Tone; children: ReactNode; column?: boolean }) {
   const { bottom } = useFrame();
+  const keys = useKeyboard();
   return (
-    <View style={{ position: 'absolute', left: 12, right: 12, bottom, zIndex: 4 }}>
+    <View style={{ position: 'absolute', left: 12, right: 12, bottom: keys ? keys + 10 : bottom, zIndex: 4 }}>
       <Glass tone={tone} radius={39} style={{ minHeight: 78, padding: 13, flexDirection: column ? 'column' : 'row', alignItems: column ? 'stretch' : 'center', gap: 8 }}>{children}</Glass>
     </View>
   );
@@ -181,7 +194,7 @@ export function Count({ n, style }: { n: number; style?: StyleProp<ViewStyle> })
   return (
     <Animated.View
       pointerEvents="none"
-      aria-label={`Предложений: ${n}`}
+      aria-label={`Новое: ${n}`}
       style={[{ minWidth: 24, height: 24, paddingHorizontal: 7, borderRadius: 12, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center', animationName: { from: { transform: [{ scale: 0 }] }, '60%': { transform: [{ scale: 1.25 }] }, to: { transform: [{ scale: 1 }] } }, animationDuration: 420 }, style]}>
       <Text style={{ fontFamily: font.semi, fontSize: 13, lineHeight: 17, color: c.ink }}>{n}</Text>
     </Animated.View>
