@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -8,9 +8,10 @@ import { useFrame } from '@/components/Frame';
 import { Glass } from '@/components/Glass';
 import { Haze, Photo } from '@/components/Photo';
 import { Shutter } from '@/components/Shutter';
-import { Dock, DockText, Field, Icon, Lime, Round, Soft, T, Tap } from '@/components/ui';
+import { Chip, Dock, DockText, Field, Icon, Lime, Round, Soft, T, Tap } from '@/components/ui';
 import { useStore } from '@/data/store';
-import { catalog, sample, type Shot, type Thing } from '@/data/things';
+import { guessCat } from '@/data/search';
+import { catalog, cats, sample, type Cat, type Shot, type Thing } from '@/data/things';
 import { fromGallery, shareThing } from '@/lib';
 import { c } from '@/theme';
 
@@ -25,6 +26,9 @@ export default function Add() {
   const [at, setAt] = useState(0);
   const [name, setName] = useState('');
   const [words, setWords] = useState('');
+  const [picked, setPicked] = useState<Cat | null>(null);
+  const guess = name.trim() ? guessCat(name) : null;
+  const cat = picked ?? (guess === 'other' ? null : guess);
   const [done, setDone] = useState<Thing | null>(null);
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/feed'));
@@ -36,7 +40,7 @@ export default function Add() {
   };
   const save = () => {
     store.finishStart();
-    setDone(store.add(isSample ? { ...sample, shots, name: name || sample.name, words } : { name, words, shots }));
+    setDone(store.add(isSample ? { ...sample, shots, name: name || sample.name, words: words || sample.words, cat: cat ?? sample.cat } : { name, words, shots, cat: cat ?? 'other' }));
   };
 
   if (!shots.length) {
@@ -55,7 +59,7 @@ export default function Add() {
       {shots.map((s, k) => <Photo key={k} shot={s} w={w} h={h} mode="full" hidden={k !== at} alt={k === at ? name || 'Твоя вещь' : undefined} />)}
       <Round tone="mid" label="Закрыть" onPress={done ? () => router.replace('/feed') : close}><Icon name="close" /></Round>
       {!done && (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: bottom + 134, flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: bottom + 204, flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
           {shots.map((s, k) => (
             <Tap key={k} label={`Фото ${k + 1}`} onPress={() => setAt(k)} style={{ width: 56, height: 56, borderRadius: 20, overflow: 'hidden', borderWidth: 2, borderColor: k === at ? c.lime : 'rgba(255,255,255,.6)', backgroundColor: s.bg }}>
               {!s.video && <Image source={s.src} contentFit="cover" style={StyleSheet.absoluteFill} />}
@@ -67,6 +71,11 @@ export default function Add() {
             </Tap>
           )}
         </View>
+      )}
+      {!done && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ position: 'absolute', left: 0, right: 0, bottom: bottom + 148 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
+          {(Object.keys(cats) as Cat[]).sort((a, b) => Number(b === guess) - Number(a === guess)).map((k) => <Chip key={k} text={cats[k]} on={cat === k} onPress={() => setPicked(k)} />)}
+        </ScrollView>
       )}
       {done ? (
         <Dock tone="mid">

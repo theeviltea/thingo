@@ -72,3 +72,12 @@ export function Haze({ shot }: { shot: Shot }) {
     </View>
   );
 }
+
+/** Круглое фото: аватар, подборка, категория. */
+export function Face({ shot, size, alt }: { shot: Shot; size: number; alt?: string }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: shot.bg, flexShrink: 0 }}>
+      <Photo shot={shot} w={size} h={size} mode="tile" alt={alt} />
+    </View>
+  );
+}

@@ -51,14 +51,19 @@ export async function fromCamera(): Promise<Shot | null> {
   return r.canceled ? null : toShot(r.assets[0]);
 }
 
-export const thingLink = (id: string) => Linking.createURL(`/t/${id}`);
+/** 1 вещь, 2 вещи, 5 вещей. */
+export const plural = (n: number, one: string, few: string, many: string) => {
+  const d = n % 10;
+  const t = n % 100;
+  return d === 1 && t !== 11 ? one : d > 1 && d < 5 && (t < 12 || t > 14) ? few : many;
+};
 
 /** true, если ссылка скопирована, а не отдана системному окну. */
-export async function shareThing(id: string, name: string): Promise<boolean> {
-  const url = thingLink(id);
+async function share(path: string, message: string): Promise<boolean> {
+  const url = Linking.createURL(path);
   try {
     if (Platform.OS !== 'web') {
-      await Share.share({ message: `${name}. На что меняешь? ${url}` });
+      await Share.share({ message: `${message} ${url}` });
       return false;
     }
     await Clipboard.setStringAsync(url);
@@ -67,6 +72,9 @@ export async function shareThing(id: string, name: string): Promise<boolean> {
     return false;
   }
 }
+
+export const shareThing = (id: string, name: string) => share(`/t/${id}`, `${name}. На что меняешь?`);
+export const sharePerson = (who: string, name: string) => share(`/u/${who}`, `${name} меняется вещами:`);
 
 export const buzz = (strong = false) => {
   if (Platform.OS === 'web') return;

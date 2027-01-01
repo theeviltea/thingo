@@ -1,6 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { catalog, demoOffers, people, type Shot, type Thing } from './things';
+import { guessCat } from './search';
+import { catalog, demoOffers, people, type Cat, type Person, type Shot, type Thing } from './things';
+
+/** Состоявшийся обмен: кто что отдал. */
+export type Deal = { id: string; a: { who: string; thing: Thing }; b: { who: string; thing: Thing } };
+
+export type Me = { name: string; bio: string; face?: Shot };
 
 /**
  * Вся логика POC на моках, в памяти. Бэкенд встанет за эти же методы,
@@ -13,7 +19,8 @@ type Store = {
   /** Вещь, которой сейчас меняешься. */
   active: Thing | undefined;
   setActive: (id: string) => void;
-  add: (t: { name: string; words?: string; shots: Shot[]; tone?: Thing['tone']; id?: string }) => Thing;
+  add: (t: { name: string; words?: string; shots: Shot[]; cat?: Cat; tags?: string; tone?: Thing['tone']; id?: string }) => Thing;
+  remove: (id: string) => void;
   /** Мои исходящие: id чужой вещи -> id моей. */
   sent: Record<string, string>;
   offer: (thingId: string, myId: string) => void;
@@ -22,6 +29,9 @@ type Store = {
   offersFor: (myId: string) => Thing[];
   skip: (myId: string, thingId: string) => void;
   swap: (myId: string, thingId: string) => void;
+  deals: Deal[];
+  me: Me;
+  setMe: (next: Partial<Me>) => void;
   telegram: boolean;
   login: () => void;
   seen: boolean;
@@ -37,6 +47,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [activeId, setActive] = useState('');
   const [sent, setSent] = useState<Record<string, string>>({});
   const [inbox, setInbox] = useState<Record<string, string[]>>({});
+  const [deals, setDeals] = useState<Deal[]>([]);
+  const [me, setMeAll] = useState<Me>({ name: '', bio: '' });
   const [telegram, setTelegram] = useState(false);
   const [seen, setSeen] = useState(false);
   const [toast, setToast] = useState('');
@@ -56,7 +68,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const add = useCallback<Store['add']>((t) => {
-    const thing: Thing = { id: t.id ?? `my-${Date.now()}`, owner: 'me', name: t.name.trim() || 'Без названия', words: t.words?.trim() ?? '', tone: t.tone ?? 'mid', ratio: 1.4, shots: t.shots };
+    const thing: Thing = { id: t.id ?? `my-${Date.now()}`, owner: 'me', name: t.name.trim() || 'Без названия', words: t.words?.trim() ?? '', cat: t.cat ?? guessCat(t.name), tags: t.tags, tone: t.tone ?? 'mid', ratio: 1.4, shots: t.shots };
     setThings((all) => [thing, ...all.filter((x) => x.id !== thing.id)]);
     setActive(thing.id);
     // Демо: на первую выложенную вещь по одному приходят предложения.
@@ -78,18 +90,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       active: mine.find((t) => t.id === activeId) ?? mine[0],
       setActive,
       add,
+      remove: (id) => {
+        setThings((all) => all.filter((t) => t.id !== id));
+        setSent((s) => Object.fromEntries(Object.entries(s).filter(([, v]) => v !== id)));
+      },
       sent,
       offer: (thingId, myId) => setSent((s) => ({ ...s, [thingId]: myId })),
       recall: (thingId) => setSent(({ [thingId]: _, ...rest }) => rest),
       offersFor: (myId) => (inbox[myId] ?? []).flatMap((id) => things.find((t) => t.id === id && t.owner !== 'me') ?? []),
       skip: (myId, thingId) => setInbox((b) => ({ ...b, [myId]: (b[myId] ?? []).filter((x) => x !== thingId) })),
       swap: (myId, thingId) => {
-        const to = things.find((t) => t.id === thingId)?.owner ?? 'me';
+        const gave = things.find((t) => t.id === myId);
+        const got = things.find((t) => t.id === thingId);
+        if (!gave || !got) return;
+        const to = got.owner;
+        setDeals((all) => [{ id: `${myId}-${thingId}-${all.length}`, a: { who: 'me', thing: gave }, b: { who: to, thing: got } }, ...all]);
         setThings((all) => all.map((t) => (t.id === myId ? { ...t, owner: to } : t.id === thingId ? { ...t, owner: 'me' } : t)));
         setInbox(({ [myId]: _, ...rest }) => rest);
         setSent((s) => Object.fromEntries(Object.entries(s).filter(([k, v]) => k !== thingId && v !== myId)));
         setActive(thingId);
       },
+      deals,
+      me,
+      setMe: (next) => setMeAll((m) => ({ ...m, ...next })),
       telegram,
       login: () => setTelegram(true),
       seen,
@@ -97,7 +120,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       toast,
       say,
     };
-  }, [things, activeId, add, sent, inbox, telegram, seen, toast, say]);
+  }, [things, activeId, add, sent, inbox, deals, me, telegram, seen, toast, say]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -108,4 +131,5 @@ export function useStore() {
   return s;
 }
 
-export const ownerOf = (t: Thing) => people[t.owner] ?? { name: 'Ты', of: 'тебя' };
+export const personOf = (who: string): Person => people[who] ?? { name: 'Ты', of: 'тебя', by: 'тобой', face: '' };
+export const ownerOf = (t: Thing) => personOf(t.owner);

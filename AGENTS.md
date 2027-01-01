@@ -6,3 +6,4 @@ Expo / React Native приложение, mobile-first. Сначала проч�
 - Перед сдачей: `npm run typecheck` и `npm run lint`.
 - Анимации: CSS-переходы Reanimated 4 (`transitionProperty`) для смены состояний, shared values только для жестов. Учитывай `useReducedMotion`.
 - SVG внутри `Glass` всегда через `Icon` / `Eyes` / `Wordmark`: голый svg на вебе уходит под стекло.
+- `TextInput` не вкладывай в `Pressable`: на вебе это кнопка, и в поле нельзя печатать.

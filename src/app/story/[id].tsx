@@ -30,7 +30,7 @@ export default function Story() {
         <View style={{ position: 'absolute', left: 28, bottom: bottom + 24 }}><Wordmark light={t.tone === 'light'} /></View>
       ) : (
         <>
-          <Round tone={t.tone} label="Закрыть" onPress={() => router.replace('/shelf')}><Icon name="close" color={ink} /></Round>
+          <Round tone={t.tone} label="Закрыть" onPress={() => router.replace('/me')}><Icon name="close" color={ink} /></Round>
           <Dock tone={t.tone}>
             <DockText tone={t.tone} title="Карточка готова" note="Тапни по фото и сделай скриншот" />
             <Lime text="Ссылка" onPress={async () => { if (await shareThing(t.id, t.name)) store.say('Ссылка скопирована'); }} />

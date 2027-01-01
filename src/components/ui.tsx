@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
 
@@ -46,8 +46,8 @@ export function Icon({ name, size = 24, color = c.paper }: { name: IconName; siz
   );
 }
 
-export function Eyes({ light, wow, width = 32 }: { light?: boolean; wow?: boolean; width?: number }) {
-  return <Art xml={wow ? logos.wowDark : light ? logos.eyesLight : logos.eyesDark} width={width} height={(width * 100) / 140} />;
+export function Eyes({ light, wow, seek, width = 32 }: { light?: boolean; wow?: boolean; seek?: boolean; width?: number }) {
+  return <Art xml={seek ? logos.seekDark : wow ? logos.wowDark : light ? logos.eyesLight : logos.eyesDark} width={width} height={(width * 100) / 140} />;
 }
 
 export function Wordmark({ light, width = 118 }: { light?: boolean; width?: number }) {
@@ -55,7 +55,7 @@ export function Wordmark({ light, width = 118 }: { light?: boolean; width?: numb
 }
 
 /** Любое нажатие: чуть сжимается под пальцем. */
-export function Tap({ label, onPress, style, children, ...rest }: Omit<PressableProps, 'style' | 'children'> & { label?: string; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
+export function Tap({ label, onPress, style, fill, children, ...rest }: Omit<PressableProps, 'style' | 'children'> & { label?: string; style?: StyleProp<ViewStyle>; fill?: boolean; children?: ReactNode }) {
   const [down, setDown] = useState(false);
   return (
     <Pressable
@@ -67,8 +67,9 @@ export function Tap({ label, onPress, style, children, ...rest }: Omit<Pressable
         buzz();
         onPress?.(e);
       }}
-      {...rest}>
-      <Animated.View style={[{ transform: [{ scale: down ? 0.95 : 1 }], transitionProperty: 'transform', transitionDuration: 160, transitionTimingFunction: ease }, style]}>{children}</Animated.View>
+      {...rest}
+      style={fill ? StyleSheet.absoluteFill : undefined}>
+      <Animated.View style={[{ transform: [{ scale: down ? 0.95 : 1 }], transitionProperty: 'transform', transitionDuration: 160, transitionTimingFunction: ease }, fill && { flex: 1 }, style]}>{children}</Animated.View>
     </Pressable>
   );
 }
@@ -172,5 +173,18 @@ export function Count({ n, style }: { n: number; style?: StyleProp<ViewStyle> })
       style={[{ minWidth: 24, height: 24, paddingHorizontal: 7, borderRadius: 12, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center', animationName: { from: { transform: [{ scale: 0 }] }, '60%': { transform: [{ scale: 1.25 }] }, to: { transform: [{ scale: 1 }] } }, animationDuration: 420 }, style]}>
       <Text style={{ fontFamily: font.semi, fontSize: 13, lineHeight: 17, color: c.ink }}>{n}</Text>
     </Animated.View>
+  );
+}
+
+/** Пилюля-переключатель: категории в поиске и при добавлении вещи. */
+export function Chip({ text, on, onPress, children }: { text: string; on: boolean; onPress: () => void; children?: ReactNode }) {
+  return (
+    <Tap label={text} aria-selected={on} onPress={onPress}>
+      <Glass tone="mid" radius={22} style={{ height: 44, paddingLeft: children ? 5 : 17, paddingRight: 17, flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+        {on && <View style={[StyleSheet.absoluteFill, { borderRadius: 22, backgroundColor: c.paper }]} />}
+        {children}
+        <T color={on ? c.ink : c.paper} style={{ fontFamily: font.medium }}>{text}</T>
+      </Glass>
+    </Tap>
   );
 }

@@ -35,7 +35,7 @@ export default function Offers() {
     if (!mine || !cur) return;
     store.skip(mine.id, cur.id);
     x.set(0);
-    if (offers.length === 1) router.replace('/shelf');
+    if (offers.length === 1) router.replace('/me');
   };
   const fly = () => {
     x.set(withTiming(-w * 1.1, { duration: still ? 0 : 260, easing: Easing.in(Easing.quad) }, (ok) => { if (ok) scheduleOnRN(skip); }));
@@ -53,7 +53,7 @@ export default function Offers() {
     });
   const slide = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }, { rotate: `${x.get() / 60}deg` }] }));
 
-  if (!mine || !cur) return <Redirect href="/shelf" />;
+  if (!mine || !cur) return <Redirect href="/me" />;
 
   const half = Math.round(h / 2);
   const next = offers[1];
@@ -84,7 +84,7 @@ export default function Offers() {
           <Seam y={half} size={104}><Eyes wow width={62} /></Seam>
           <Dock tone="mid">
             <DockText tone="mid" title="По рукам!" note={`${who.name} напишет в телеграме`} />
-            <Lime text="На полку" onPress={() => { store.swap(mine.id, cur.id); router.replace('/shelf'); }} />
+            <Lime text="Забираю" onPress={() => { store.swap(mine.id, cur.id); router.replace('/me'); }} />
           </Dock>
         </>
       ) : (
