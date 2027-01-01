@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 
 const dist = new URL('../dist/', import.meta.url).pathname;
-const mime = { '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.otf': 'font/otf', '.woff2': 'font/woff2' };
+const mime = { '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.otf': 'font/otf', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
 const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
 
 let html = readFileSync(join(dist, 'index.html'), 'utf8');
@@ -23,7 +23,7 @@ html = html
   .replace('<html lang="en">', '<html lang="ru">')
   .replace(/<title>.*?<\/title>/, '<title>THINGO App Preview</title>')
   .replace(/content="width=device-width[^"]*"/, 'content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"')
-  .replace('</head>', '<meta name="claude:search" content="Кликабельный мобильный прототип thingo!, приложения для обмена вещами. Первый вход с игрой «Что бы ты взял?», лента фотографий во весь экран, полка вещей, предложения обмена и карточка для сторис. Тёмный фон, стеклянная плашка снизу, лаймовая кнопка."><meta name="theme-color" content="#0b0b0a"><style>html,body{background:#0b0b0a;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}#root{height:100dvh}</style></head>')
+  .replace('</head>', '<meta name="claude:search" content="Кликабельный мобильный прототип thingo!, приложения, где люди рассказывают истории через свои вещи. Лента фото и видео с заголовками историй, страница вещи от свежей истории к самой первой, профиль с сеткой и жизнью по годам, редактор истории. Обмен это одна из функций. Тёмный фон, стеклянная плашка снизу, лаймовая кнопка."><meta name="theme-color" content="#0b0b0a"><style>html,body{background:#0b0b0a;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}#root{height:100dvh}</style></head>')
   .replace('</body>', () => `<script>try{if(location.pathname!=='/')history.replaceState(null,'','/'+location.hash)}catch(e){}</script><script>${js.replaceAll('</script', '<\\/script')}</script></body>`);
 writeFileSync(join(dist, 'preview.html'), html);
 console.log('dist/preview.html', (html.length / 1e6).toFixed(1) + ' MB');

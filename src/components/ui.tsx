@@ -86,10 +86,11 @@ export function Lime({ text, icon, onPress, wide }: { text?: string; icon?: Icon
   );
 }
 
-export function Soft({ tone, icon, text, label, onPress }: { tone: Tone; icon?: IconName; text?: string; label: string; onPress: () => void }) {
+export function Soft({ tone, icon, text, label, on, onPress }: { tone: Tone; icon?: IconName; text?: string; label: string; /** Уже сделано: кнопка залита. */ on?: boolean; onPress: () => void }) {
+  const ink = inkOn(tone);
   return (
-    <Tap label={label} onPress={onPress} style={{ height: 52, minWidth: 52, paddingHorizontal: text ? 16 : 0, borderRadius: 26, backgroundColor: softOn(tone), alignItems: 'center', justifyContent: 'center' }}>
-      {icon ? <Icon name={icon} color={inkOn(tone)} /> : <T color={inkOn(tone)} style={{ fontFamily: font.medium }}>{text}</T>}
+    <Tap label={label} aria-pressed={on} onPress={onPress} style={{ height: 52, minWidth: 52, paddingHorizontal: text ? 16 : 0, borderRadius: 26, backgroundColor: on ? ink : softOn(tone), alignItems: 'center', justifyContent: 'center' }}>
+      {icon ? <Icon name={icon} color={on ? inkOn(tone === 'light' ? 'dark' : 'light') : ink} /> : <T color={ink} style={{ fontFamily: font.medium }}>{text}</T>}
     </Tap>
   );
 }
@@ -162,6 +163,17 @@ export function Seam({ y, size = 64, children }: { y: number; size?: number; chi
     <View pointerEvents="none" style={{ position: 'absolute', left: (w - size) / 2, top: y - size / 2, zIndex: 3 }}>
       <Glass tone="mid" radius={size / 2} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>{children}</Glass>
     </View>
+  );
+}
+
+/** Переключатель. Включён: белый, лайм оставляем главной кнопке. */
+export function Switch({ on, label, onChange, ink = c.paper }: { on: boolean; label: string; onChange: (v: boolean) => void; ink?: string }) {
+  return (
+    <Pressable role="switch" aria-checked={on} aria-label={label} onPress={() => { buzz(); onChange(!on); }} hitSlop={8} style={{ width: 56, height: 34 }}>
+      <Animated.View style={{ flex: 1, borderRadius: 17, borderWidth: 1.5, borderColor: ink, backgroundColor: on ? ink : 'rgba(128,128,122,.25)', transitionProperty: 'backgroundColor', transitionDuration: 200 }}>
+        <Animated.View style={{ position: 'absolute', top: 3, left: on ? 25 : 3, width: 25, height: 25, borderRadius: 13, backgroundColor: on ? (ink === c.paper ? c.ink : c.paper) : ink, transitionProperty: 'left', transitionDuration: 220, transitionTimingFunction: ease }} />
+      </Animated.View>
+    </Pressable>
   );
 }
 

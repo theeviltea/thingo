@@ -1,10 +1,10 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 
 import { people } from '@/data/things';
-import { Swap } from '@/features/Swap';
+import { Wall } from '@/features/Wall';
 
 export default function Person() {
   const { who } = useLocalSearchParams<{ who: string }>();
   if (!people[who]) return <Redirect href="/feed" />;
-  return <Swap key={who} who={who} />;
+  return <Wall key={who} who={who} />;
 }

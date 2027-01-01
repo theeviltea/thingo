@@ -7,3 +7,5 @@ Expo / React Native приложение, mobile-first. Сначала проч�
 - Анимации: CSS-переходы Reanimated 4 (`transitionProperty`) для смены состояний, shared values только для жестов. Учитывай `useReducedMotion`.
 - SVG внутри `Glass` всегда через `Icon` / `Eyes` / `Wordmark`: голый svg на вебе уходит под стекло.
 - `TextInput` не вкладывай в `Pressable`: на вебе это кнопка, и в поле нельзя печатать.
+- Градиенты только через `Fade`: `experimental_backgroundImage` на вебе не рисуется.
+- Дизайн-система и макеты живут в артефактах THINGO Design System и THINGO App. Меняешь токен или компонент здесь, обнови и там.

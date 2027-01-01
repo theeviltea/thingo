@@ -12,19 +12,22 @@ export type Shot = {
   /** Края снимка растворены, фон продолжает экран. */
   free?: boolean;
   video?: boolean;
+  /** Кадр, который виден, пока видео грузится или не играет. */
+  poster?: number | ImageSource;
   /** Тон стекла, если снимок выбивается из тона вещи. */
   tone?: Tone;
   full?: Focus;
   half?: Focus;
   tile?: Focus;
-  strip?: Focus;
 };
 
 export const cats = {
   tech: 'Техника',
   shoes: 'Обувь',
   wear: 'Одежда',
-  home: 'Для дома',
+  watch: 'Часы',
+  ride: 'Транспорт',
+  home: 'Дом',
   music: 'Музыка',
   books: 'Книги',
   sport: 'Спорт',
@@ -33,112 +36,205 @@ export const cats = {
 
 export type Cat = keyof typeof cats;
 
+/** Одна история вещи: что случилось, когда и чем это видно. Снимков сколько угодно. */
+export type Story = {
+  id: string;
+  /** Кто рассказывает. Вещь может сменить хозяина, а рассказ останется за автором. */
+  by: string;
+  year: number;
+  /** Когда записали: для порядка внутри года. */
+  at?: number;
+  /** Вместо года, если история свежая: «Сегодня». */
+  when?: string;
+  title: string;
+  text?: string;
+  shots: Shot[];
+  /** Вещь перешла из рук в руки: что за неё отдали и кому. */
+  swap?: { gave: Shot; name: string; to: string };
+};
+
 export type Thing = {
   id: string;
   owner: string;
   name: string;
-  words: string;
   cat: Cat;
   /** Слова, по которым вещь ищут, но которых нет в названии. */
   tags?: string;
   tone: Tone;
   /** Высота плитки в ленте относительно ширины. */
   ratio: number;
-  shots: Shot[];
+  /** Хозяин не против обмена. По умолчанию нет. */
+  open?: boolean;
+  /** Сначала свежие. Последняя в списке та, с которой всё началось. */
+  stories: Story[];
 };
+
+export const cover = (t: Thing): Shot => t.stories[0].shots[0];
+export const since = (t: Thing) => t.stories[t.stories.length - 1].year;
+export const whenOf = (s: Story) => s.when ?? String(s.year);
 
 /** Имена в нужных формах: «У Тимура», «С Тимуром». */
 export type Person = { name: string; of: string; by: string; face: string; bio?: string };
 
 export const people: Record<string, Person> = {
   danik: { name: 'Даник', of: 'Даника', by: 'Даником', face: 'apo', bio: 'Фототехника, ботинки, кожа' },
-  timur: { name: 'Тимур', of: 'Тимура', by: 'Тимуром', face: 'fracap' },
-  rustam: { name: 'Рустам', of: 'Рустама', by: 'Рустамом', face: 'loake' },
+  timur: { name: 'Тимур', of: 'Тимура', by: 'Тимуром', face: 'fracap', bio: 'Хожу пешком, поэтому ботинки' },
+  rustam: { name: 'Рустам', of: 'Рустама', by: 'Рустамом', face: 'loake', bio: 'Чиню, а не выбрасываю' },
 };
 
-/** Вещь-пример: её «снимает» тот, кто пробует без своего фото. */
+/** Деталь крупно: обычный снимок, который просто закрывает кадр. */
+const close = (src: number, w: number, h: number): Shot => ({ src, w, h, bg: '#22231f' });
+
+const m10a: Shot = {
+  src: require('@/assets/things/m10a.webp'), w: 1280, h: 853, bg: '#060606', free: true,
+  full: { cx: 892, cy: 391, span: 480 }, half: { cx: 850, cy: 420, span: 620 }, tile: { cx: 850, cy: 420, span: 620 },
+};
+const m10b: Shot = {
+  src: require('@/assets/things/m10b.webp'), w: 1280, h: 853, bg: '#060606', free: true,
+  full: { cx: 673, cy: 420, span: 555 }, half: { cx: 673, cy: 470, span: 680 },
+};
+
+/** Вещь-пример: её берёт тот, кто пробует без своего фото. */
 export const sample: Thing = {
-  id: 'm10',
-  owner: 'me',
-  name: 'Leica M10',
-  words: 'С объективом 50 мм',
-  cat: 'tech',
-  tags: 'лейка камера фотоаппарат фото summilux',
-  tone: 'dark',
-  ratio: 1.3,
-  shots: [
-    {
-      src: require('@/assets/things/m10a.webp'), w: 1280, h: 853, bg: '#060606', free: true,
-      full: { cx: 892, cy: 391, span: 480 }, half: { cx: 850, cy: 420, span: 620 }, tile: { cx: 850, cy: 420, span: 620 }, strip: { cx: 820, cy: 400, span: 650 },
-    },
-    {
-      src: require('@/assets/things/m10b.webp'), w: 1280, h: 853, bg: '#060606', free: true,
-      full: { cx: 673, cy: 420, span: 555 }, half: { cx: 673, cy: 470, span: 680 },
-    },
+  id: 'm10', owner: 'me', name: 'Leica M10', cat: 'tech', tags: 'лейка камера фотоаппарат фото summilux', tone: 'dark', ratio: 1.3,
+  stories: [
+    { id: 'm10-1', by: 'me', year: 2026, title: 'Беру её даже за хлебом', text: 'Телефон снимает не хуже. Но с телефоном я не останавливаюсь посмотреть.', shots: [m10a, m10b, close(require('@/assets/things/m10-dot.webp'), 620, 460), close(require('@/assets/things/m10-lens.webp'), 560, 620)] },
   ],
 };
 
-/** Демо-вещи. Всё из пака Даника, владельцы у части вещей условные. */
+/**
+ * Демо. Фото из пака Даника. Истории, Тимур и Рустам придуманы,
+ * чтобы было что листать: настоящие тексты напишут хозяева.
+ */
 export const catalog: Thing[] = [
   {
-    id: 'apo', owner: 'danik', name: 'APO-Summicron', words: 'Объектив Leica 50 мм, f/2', cat: 'tech', tags: 'лейка суммикрон фото стекло линза', tone: 'dark', ratio: 1.34,
-    shots: [{
-      src: require('@/assets/things/apo.webp'), w: 1280, h: 853, bg: '#050505', free: true,
-      full: { cx: 656, cy: 480, span: 620 }, half: { cx: 656, cy: 485, span: 620 }, tile: { cx: 655, cy: 480, span: 640 }, strip: { cx: 655, cy: 440, span: 640 },
-    }],
-  },
-  {
-    id: 'jacket', owner: 'danik', name: 'Cockpit USA Dispatch', words: 'Кожаная куртка', cat: 'wear', tags: 'кокпит кожа косуха', tone: 'mid', ratio: 1.83,
-    shots: [{
-      src: require('@/assets/things/jacket.webp'), w: 960, h: 1148, bg: '#6b5c50',
-      full: { cx: 540, cy: 560, span: 500 }, half: { cx: 540, cy: 410, span: 513 }, tile: { cx: 520, cy: 573, span: 620 }, strip: { cx: 540, cy: 430, span: 500 },
-    }],
-  },
-  {
-    id: 'desert', owner: 'danik', name: 'Дезерты Jim Green', words: 'Рыжая кожа, белый шов', cat: 'shoes', tags: 'джим грин ботинки обувь', tone: 'mid', ratio: 1.77,
-    shots: [
+    id: 'apo', owner: 'danik', name: 'APO-Summicron', cat: 'tech', tags: 'лейка leica суммикрон фото стекло линза объектив', tone: 'dark', ratio: 1.34,
+    stories: [
       {
-        src: require('@/assets/things/desert2.webp'), w: 960, h: 1280, bg: '#a8957e',
-        full: { cx: 435, cy: 640, span: 592 }, half: { cx: 435, cy: 700, span: 592 }, tile: { cx: 435, cy: 710, span: 564 }, strip: { cx: 435, cy: 720, span: 592 },
+        id: 'apo-3', by: 'danik', year: 2026, title: 'Смотрю на него чаще, чем через него',
+        text: 'Иногда просто достаю с полки и кручу кольцо диафрагмы. Щёлкает, как замок старого сейфа. Гости думают, что я странный.',
+        shots: [
+          { src: require('@/assets/things/apo.mp4'), poster: require('@/assets/things/apo-poster.webp'), video: true, w: 540, h: 724, bg: '#050505' },
+          { src: require('@/assets/things/apo.webp'), w: 1280, h: 853, bg: '#050505', free: true, full: { cx: 656, cy: 480, span: 620 }, half: { cx: 656, cy: 485, span: 620 }, tile: { cx: 655, cy: 480, span: 640 } },
+        ],
       },
       {
-        src: require('@/assets/things/desert1.webp'), w: 1280, h: 960, bg: '#a8957e',
-        full: { cx: 765, cy: 480, span: 443 }, half: { cx: 765, cy: 600, span: 600 },
+        id: 'apo-2', by: 'danik', year: 2024, title: 'Первая съёмка, за которую заплатили',
+        text: 'Свадьба друзей друзей, зал почти без света. На f/2 вытащил всё. С тех пор верю ему больше, чем вспышке.',
+        shots: [close(require('@/assets/things/apo-glass.webp'), 560, 560), close(require('@/assets/things/apo-ring.webp'), 760, 560)],
+      },
+      {
+        id: 'apo-1', by: 'danik', year: 2022, title: 'Копил на него два года',
+        text: 'Продал две камеры и велосипед. Про камеры ни разу не пожалел.',
+        shots: [{ src: require('@/assets/things/apo.webp'), w: 1280, h: 853, bg: '#050505' }],
       },
     ],
   },
   {
-    id: 'loake', owner: 'rustam', name: 'Loake Bedale', words: 'Размер 10, Англия. На подошве трещина', cat: 'shoes', tags: 'лоак лоук броги ботинки кожа', tone: 'light', ratio: 1.19,
-    shots: [
+    id: 'jacket', owner: 'danik', name: 'Cockpit USA Dispatch', cat: 'wear', tags: 'кокпит куртка кожа косуха', tone: 'mid', ratio: 1.83,
+    stories: [
       {
-        src: require('@/assets/things/loake1.webp'), w: 1280, h: 853, bg: '#fcefe0', free: true,
-        full: { cx: 662, cy: 450, span: 1236 }, half: { cx: 662, cy: 450, span: 1236 }, tile: { cx: 560, cy: 470, span: 680 }, strip: { cx: 600, cy: 480, span: 680 },
+        id: 'jacket-2', by: 'danik', year: 2026, title: 'Надел в лифте и не снимал до апреля',
+        text: 'Думал, на пару осенних недель. Потом пришёл минус, под неё влезли два свитера, и вопрос закрылся.',
+        shots: [{ src: require('@/assets/things/jacket.webp'), w: 960, h: 1148, bg: '#6b5c50', full: { cx: 540, cy: 560, span: 500 }, half: { cx: 540, cy: 410, span: 513 }, tile: { cx: 520, cy: 573, span: 620 } }],
       },
-      { src: require('@/assets/things/loake2.webp'), w: 1280, h: 853, bg: '#c98a45', tone: 'mid', full: { cx: 640, cy: 426, span: 394 }, half: { cx: 640, cy: 385, span: 560 } },
-      { src: require('@/assets/things/loake3.webp'), w: 853, h: 1280, bg: '#fcefe0', free: true, full: { cx: 426, cy: 670, span: 792 }, half: { cx: 426, cy: 640, span: 853 } },
+      {
+        id: 'jacket-1', by: 'danik', year: 2021, title: 'Каждая складка уже моя',
+        text: 'Новая она стояла колом. Кожа запоминает руки месяца за три, дальше куртка надевает тебя сама.',
+        shots: [close(require('@/assets/things/jacket-sleeve.webp'), 430, 560), close(require('@/assets/things/jacket-zip.webp'), 480, 360), close(require('@/assets/things/jacket-pocket.webp'), 420, 520)],
+      },
     ],
   },
   {
-    id: 'jimgreen', owner: 'danik', name: 'Ботинки Jim Green', words: 'Замша, зелёные шнурки', cat: 'shoes', tags: 'джим грин треккинг', tone: 'mid', ratio: 1.65,
-    shots: [{
-      src: require('@/assets/things/jimgreen.webp'), w: 1024, h: 1280, bg: '#c4a27c',
-      full: { cx: 380, cy: 640, span: 591 }, half: { cx: 360, cy: 441, span: 591 }, tile: { cx: 310, cy: 470, span: 517 }, strip: { cx: 335, cy: 420, span: 542 },
-    }],
+    id: 'desert', owner: 'danik', name: 'Дезерты Jim Green', cat: 'shoes', tags: 'джим грин ботинки обувь', tone: 'mid', ratio: 1.77, open: true,
+    stories: [
+      {
+        id: 'desert-3', by: 'danik', year: 2026, title: 'Тысяча километров, и шов всё ещё белый',
+        text: 'Считал по телефону. Ни разу не чистил щёткой, только тряпкой и обещаниями.',
+        shots: [
+          { src: require('@/assets/things/desert2.webp'), w: 960, h: 1280, bg: '#a8957e', full: { cx: 435, cy: 640, span: 592 }, half: { cx: 435, cy: 700, span: 592 }, tile: { cx: 435, cy: 710, span: 564 } },
+          { src: require('@/assets/things/desert1.webp'), w: 1280, h: 960, bg: '#a8957e', full: { cx: 765, cy: 480, span: 443 }, half: { cx: 765, cy: 600, span: 600 } },
+        ],
+      },
+      {
+        id: 'desert-2', by: 'danik', year: 2025, title: 'Попали под ливень в первый же день',
+        text: 'Был уверен, что коже конец. Высохли и стали только лучше.',
+        shots: [close(require('@/assets/things/desert-toe.webp'), 640, 480), close(require('@/assets/things/desert-tag.webp'), 620, 620)],
+      },
+      {
+        id: 'desert-1', by: 'danik', year: 2024, title: 'Полтора месяца ехали из Африки',
+        text: 'Jim Green шьют в Южной Африке. Трекинг я открывал чаще, чем почту.',
+        shots: [{ src: require('@/assets/things/desert1.webp'), w: 1280, h: 960, bg: '#a8957e' }],
+      },
+    ],
   },
   {
-    id: 'fracap', owner: 'timur', name: 'Ботинки Fracap', words: 'Тёмно-коричневая кожа', cat: 'shoes', tags: 'фракап треккинг', tone: 'mid', ratio: 1.74,
-    shots: [{
-      src: require('@/assets/things/fracap.webp'), w: 960, h: 1280, bg: '#c4a27c',
-      full: { cx: 418, cy: 661, span: 535 }, half: { cx: 418, cy: 714, span: 535 }, tile: { cx: 430, cy: 650, span: 547 }, strip: { cx: 440, cy: 760, span: 520 },
-    }],
+    id: 'loake', owner: 'rustam', name: 'Loake Bedale', cat: 'shoes', tags: 'лоак лоук броги ботинки кожа', tone: 'light', ratio: 1.19,
+    stories: [
+      {
+        id: 'loake-3', by: 'rustam', year: 2026, title: 'Мастер сказал: проще купить новые',
+        text: 'На подошве трещина. Отнёс другому мастеру, он молча взял их в руки и улыбнулся.',
+        shots: [
+          { src: require('@/assets/things/loake1.webp'), w: 1280, h: 853, bg: '#fcefe0', free: true, full: { cx: 662, cy: 450, span: 1236 }, half: { cx: 662, cy: 450, span: 1236 }, tile: { cx: 560, cy: 520, span: 700 } },
+          { src: require('@/assets/things/loake3.webp'), w: 853, h: 1280, bg: '#fcefe0', free: true, full: { cx: 426, cy: 670, span: 792 }, half: { cx: 426, cy: 640, span: 853 } },
+        ],
+      },
+      {
+        id: 'loake-2', by: 'rustam', year: 2023, title: 'Та самая трещина',
+        text: 'Бежал за автобусом. Автобус догнал.',
+        shots: [close(require('@/assets/things/loake-crack.webp'), 420, 440), close(require('@/assets/things/loake-toe.webp'), 620, 520)],
+      },
+      {
+        id: 'loake-1', by: 'rustam', year: 2017, title: 'Отец носил их по праздникам',
+        text: 'Отдал со словами: вырастешь, поймёшь. Размер совпал через два года. Понял ещё через три.',
+        shots: [{ src: require('@/assets/things/loake2.webp'), w: 1280, h: 853, bg: '#c98a45' }],
+      },
+    ],
+  },
+  {
+    id: 'jimgreen', owner: 'danik', name: 'Ботинки Jim Green', cat: 'shoes', tags: 'джим грин треккинг замша', tone: 'mid', ratio: 1.65,
+    stories: [
+      {
+        id: 'jimgreen-2', by: 'danik', year: 2026, title: 'Рюкзак я купил под шнурки',
+        text: 'Не наоборот. Сначала были зелёные шнурки, потом полгода поисков рюкзака точно в цвет.',
+        shots: [
+          { src: require('@/assets/things/jimgreen.webp'), w: 1024, h: 1280, bg: '#c4a27c', full: { cx: 380, cy: 640, span: 591 }, half: { cx: 360, cy: 441, span: 591 }, tile: { cx: 310, cy: 470, span: 517 } },
+          close(require('@/assets/things/jimgreen-bag.webp'), 560, 720),
+        ],
+      },
+      {
+        id: 'jimgreen-1', by: 'danik', year: 2025, title: 'Родные шнурки порвались на перевале',
+        text: 'Внизу в магазине остались только зелёные. Теперь других не хочу.',
+        shots: [close(require('@/assets/things/jimgreen-laces.webp'), 520, 660)],
+      },
+    ],
+  },
+  {
+    id: 'fracap', owner: 'timur', name: 'Ботинки Fracap', cat: 'shoes', tags: 'фракап треккинг', tone: 'mid', ratio: 1.74, open: true,
+    stories: [
+      {
+        id: 'fracap-2', by: 'timur', year: 2026, title: 'Шесть зим. Пора отдать в хорошие руки',
+        text: 'Они ещё переживут нас обоих. Просто хочу, чтобы у них началась новая история.',
+        shots: [
+          { src: require('@/assets/things/fracap.webp'), w: 960, h: 1280, bg: '#c4a27c', full: { cx: 418, cy: 661, span: 535 }, half: { cx: 418, cy: 714, span: 535 }, tile: { cx: 430, cy: 650, span: 547 } },
+          close(require('@/assets/things/fracap-sleeve.webp'), 560, 560),
+        ],
+      },
+      {
+        id: 'fracap-1', by: 'timur', year: 2020, title: 'Два дня ненавидел, на третий подружились',
+        text: 'Стёр ноги, обещал продать. На третий день забыл, что они на мне.',
+        shots: [close(require('@/assets/things/fracap-laces.webp'), 520, 640)],
+      },
+    ],
   },
 ];
 
-/** Что прилетит в демо после того, как выложишь вещь. */
-export const demoOffers = ['fracap', 'apo', 'loake'];
-
-/** Пары для первого входа. */
-export const pairs: [string, string][] = [['apo', 'jacket'], ['jimgreen', 'loake'], ['fracap', 'desert']];
+/** Кто предложит обмен в демо, когда откроешь свою вещь. */
+export const demoOffers = ['fracap', 'desert'];
 
 /** Аватар это любимая вещь человека. */
-export const faceOf = (who: string): Shot | undefined => catalog.find((t) => t.id === people[who]?.face)?.shots[0];
+export const faceOf = (who: string): Shot | undefined => {
+  const t = catalog.find((x) => x.id === people[who]?.face);
+  const s = t && cover(t);
+  return s?.video ? t?.stories[0].shots[1] : s;
+};

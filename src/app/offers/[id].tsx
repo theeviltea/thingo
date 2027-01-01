@@ -9,6 +9,7 @@ import { useFrame } from '@/components/Frame';
 import { Photo, ThingCard } from '@/components/Photo';
 import { Dock, DockText, Eyes, Icon, Lime, Pill, Round, Seam, Soft } from '@/components/ui';
 import { ownerOf, useStore } from '@/data/store';
+import { cover } from '@/data/things';
 import { buzz } from '@/lib';
 import { c, ease, SLOW } from '@/theme';
 
@@ -74,8 +75,8 @@ export default function Offers() {
       </GestureDetector>
       <Animated.View
         pointerEvents="none"
-        style={[{ position: 'absolute', overflow: 'hidden', backgroundColor: mine.shots[0].bg, zIndex: deal ? 1 : 3, transitionProperty: ['left', 'top', 'width', 'height', 'borderRadius'], transitionDuration: ms, transitionTimingFunction: ease }, !deal && { boxShadow: '0px 0px 0px 2px rgba(255,255,255,.55), 0px 14px 34px rgba(0,0,0,.35)' }, box]}>
-        <Photo shot={mine.shots[0]} w={box.width} h={box.height} mode="half" mid={deal ? (box.height - 90) / 2 : undefined} glide alt={`Твоя вещь: ${mine.name}`} />
+        style={[{ position: 'absolute', overflow: 'hidden', backgroundColor: cover(mine).bg, zIndex: deal ? 1 : 3, transitionProperty: ['left', 'top', 'width', 'height', 'borderRadius'], transitionDuration: ms, transitionTimingFunction: ease }, !deal && { boxShadow: '0px 0px 0px 2px rgba(255,255,255,.55), 0px 14px 34px rgba(0,0,0,.35)' }, box]}>
+        <Photo shot={cover(mine)} w={box.width} h={box.height} mode="half" mid={deal ? (box.height - 90) / 2 : undefined} glide alt={`Твоя вещь: ${mine.name}`} />
       </Animated.View>
 
       {deal ? (
@@ -84,14 +85,14 @@ export default function Offers() {
           <Seam y={half} size={104}><Eyes wow width={62} /></Seam>
           <Dock tone="mid">
             <DockText tone="mid" title="По рукам!" note={`${who.name} напишет в телеграме`} />
-            <Lime text="Забираю" onPress={() => { store.swap(mine.id, cur.id); router.replace('/me'); }} />
+            <Lime text="Забираю" onPress={() => { store.swap(mine.id, cur.id); router.replace({ pathname: '/t/[id]', params: { id: cur.id } }); }} />
           </Dock>
         </>
       ) : (
         <>
           {offers.length > 1 && <Pill tone={tone} text={`Ещё ${offers.length - 1}`} />}
           <Dock tone={tone}>
-            <DockText tone={tone} title={cur.name} note={`Предлагает ${who.name}`} />
+            <DockText tone={tone} title={cur.name} note={`Предлагает ${who.name}, историй: ${cur.stories.length}`} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Soft tone={tone} icon="close" label="Мимо" onPress={fly} />
               <Lime text="Давай" onPress={take} />

@@ -1,5 +1,5 @@
-import { Swap } from '@/features/Swap';
+import { Wall } from '@/features/Wall';
 
 export default function Me() {
-  return <Swap who="me" />;
+  return <Wall who="me" />;
 }

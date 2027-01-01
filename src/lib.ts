@@ -35,11 +35,17 @@ const toShot = (a: ImagePicker.ImagePickerAsset): Shot => ({
   video: a.type === 'video',
 });
 
-const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images', 'videos'], quality: 0.85, videoMaxDuration: 15, base64: Platform.OS === 'web' };
+const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images', 'videos'], quality: 0.85, videoMaxDuration: 60, base64: Platform.OS === 'web' };
 
 export async function fromGallery(): Promise<Shot | null> {
   const r = await ImagePicker.launchImageLibraryAsync(options);
   return r.canceled ? null : toShot(r.assets[0]);
+}
+
+/** Сразу пачкой: у одной истории может быть много снимков. */
+export async function manyFromGallery(limit = 10): Promise<Shot[]> {
+  const r = await ImagePicker.launchImageLibraryAsync({ ...options, allowsMultipleSelection: true, selectionLimit: limit });
+  return r.canceled ? [] : r.assets.slice(0, limit).map(toShot);
 }
 
 export async function fromCamera(): Promise<Shot | null> {
@@ -73,8 +79,8 @@ async function share(path: string, message: string): Promise<boolean> {
   }
 }
 
-export const shareThing = (id: string, name: string) => share(`/t/${id}`, `${name}. На что меняешь?`);
-export const sharePerson = (who: string, name: string) => share(`/u/${who}`, `${name} меняется вещами:`);
+export const shareThing = (id: string, title: string, name: string) => share(`/t/${id}`, `«${title}». История про ${name}:`);
+export const sharePerson = (who: string, name: string) => share(`/u/${who}`, `${name}: вещи и их истории`);
 
 export const buzz = (strong = false) => {
   if (Platform.OS === 'web') return;

@@ -1,9 +1,13 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
-import { Swap } from '@/features/Swap';
+import { useStore } from '@/data/store';
+import { Wall } from '@/features/Wall';
 
-/** Сюда ведёт ссылка из сторис или чата. Регистрация не нужна. */
+/** Вещь по ссылке из сторис или чата. Регистрация не нужна. */
 export default function ThingLink() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  return <Swap key={id} openId={id} />;
+  const { id, s } = useLocalSearchParams<{ id: string; s?: string }>();
+  const { things } = useStore();
+  const t = things.find((x) => x.id === id);
+  if (!t) return <Redirect href="/feed" />;
+  return <Wall key={id} openId={id} from={s} who={t.owner === 'me' ? 'me' : undefined} />;
 }
