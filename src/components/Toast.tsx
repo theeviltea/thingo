@@ -1,4 +1,4 @@
-import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
 import { useStore } from '@/data/store';
 
@@ -8,10 +8,10 @@ import { T } from './ui';
 
 export function Toast() {
   const { toast } = useStore();
-  const { top } = useFrame();
+  const { bottom } = useFrame();
   if (!toast) return null;
   return (
-    <Animated.View pointerEvents="none" role="status" entering={FadeInUp.duration(220)} exiting={FadeOutUp.duration(180)} style={{ position: 'absolute', left: 72, right: 72, top, zIndex: 20, alignItems: 'center' }}>
+    <Animated.View pointerEvents="none" role="status" entering={FadeInDown.duration(220)} exiting={FadeOutDown.duration(180)} style={{ position: 'absolute', left: 24, right: 24, bottom: bottom + 92, zIndex: 20, alignItems: 'center' }}>
       <Glass tone="mid" radius={24} style={{ minHeight: 48, paddingHorizontal: 20, justifyContent: 'center' }}>
         <T>{toast}</T>
       </Glass>
